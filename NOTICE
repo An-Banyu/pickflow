@@ -1,0 +1,19 @@
+拾光下载（PickFlow）
+Copyright (C) 2026 An-Banyu (PickFlow modifications & security hardening)
+
+本项目是基于以下上游 GPL-3.0 开源项目的衍生作品（Derivative Work）：
+- 上游项目：MoyerZhang-Claude/link-downloader
+- 上游仓库：https://github.com/MoyerZhang-Claude/link-downloader
+- 基线提交：55027f1f05deae12796dea7dd0111db15f23f673
+- 原作者版权：Copyright (C) 2026 MoyerZhang-Claude
+- 原许可证：GNU General Public License v3.0 (GPL-3.0)，完整文本见仓库根目录 LICENSE 文件。
+
+依据 GPL-3.0 第 5 条声明本次改造的主要变更：
+1. 品牌与隔离改造：重命名为「拾光下载 / PickFlow」，独立 Windows 数据目录（%APPDATA%\PickFlow）、单实例锁（PickFlow.App）、安装配置与 Android 包名（com.anbanyu.pickflow），重绘全部应用图标与界面标志（深海蓝渐变 + 极简折纸下载标）。
+2. 上游更新与镜像清理：将更新源指向 An-Banyu/pickflow，安装包匹配切换为 PickFlow-<ver>-*，移除原版写死的第三方镜像地址。
+3. 安全加固：
+   - app/secure_store.py 实行 Fail-Closed（无加密后端拒绝降级明文 VDS0）；
+   - pan/internal/account/protect_other.go 在未注入 PAN_ENGINE_KEY 时拒绝明文落盘；
+   - android/app/src/main/res/xml/network_security_config.xml 默认关闭明文 HTTP；
+   - app/extractors.py 为全局抖音缓存字典增加 threading.Lock() 并发保护；
+   - 配套新增安全单测与 Go 保护器测试。
