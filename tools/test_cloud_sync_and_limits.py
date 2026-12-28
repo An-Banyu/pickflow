@@ -269,6 +269,38 @@ class LiftedLimitsAndThemeTest(unittest.TestCase):
             self.assertTrue(pal['brand'].startswith('#'))
             self.assertTrue(pal['brand2'].startswith('#'))
 
+    def test_settings_panel_and_sync_page_open(self):
+        try:
+            os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+            from PySide6.QtWidgets import QApplication
+            from app import gui, theme
+        except ImportError:
+            self.skipTest('PySide6 not installed in headless CI')
+        app = QApplication.instance() or QApplication([])
+        theme.apply(app, 'light', False)
+        w = gui.MainWindow()
+        try:
+            w.show()
+            app.processEvents()
+            for page in ('general', 'download', 'sync'):
+                w._open_settings(page)
+                app.processEvents()
+                self.assertTrue(w.settings_panel.isVisible())
+                self.assertIs(w.settings_panel.stack.currentWidget(), w.settings_panel.pages[page])
+            sp = w.settings_panel.sync_page
+            sp._set_mode('register')
+            app.processEvents()
+            self.assertTrue(sp.w_pass2.isVisible())
+            self.assertTrue(sp.w_invite.isVisible())
+            sp._set_mode('login')
+            app.processEvents()
+            self.assertFalse(sp.w_pass2.isVisible())
+        finally:
+            if w.settings_panel is not None:
+                w.settings_panel.close_panel()
+            w.pan.stop()
+            w.close()
+
 
 if __name__ == '__main__':
     unittest.main()

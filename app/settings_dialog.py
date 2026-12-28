@@ -271,11 +271,11 @@ class SettingsPanel(ui.Overlay):
         cb.currentIndexChanged.connect(changed)
         return cb
 
-    def _spin(self, key, lo, hi):
+    def _spin(self, key, lo, hi, width=90):
         sp = QSpinBox()
         sp.setRange(lo, hi)
         sp.setValue(getattr(self.s, key))
-        sp.setFixedWidth(90)
+        sp.setFixedWidth(width)
         sp.setAlignment(Qt.AlignCenter)
 
         def changed(v):

@@ -4,10 +4,10 @@ import logging
 import threading
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QButtonGroup, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from . import bilibili, cloud_sync, collection, pan, theme, ui
-from .ui import Card, HLine, Segmented
+from .ui import Card, Chip, HLine
 
 log = logging.getLogger(__name__)
 
@@ -227,8 +227,9 @@ class SyncMixin:
         if imp.get('bilibili'):
             self._check_bili()
         if imp.get('prefs'):
-            theme.apply(self.window().parent() or __import__('PySide6.QtWidgets').QtWidgets.QApplication.instance(),
-                        self.settings.theme, self.settings.dark_oled)
+            app = QApplication.instance()
+            if app is not None:
+                theme.apply(app, self.settings.theme, self.settings.dark_oled)
         if self.settings_panel is not None:
             self.settings_panel.refresh_sites()
             self.settings_panel.refresh_pan_accounts()
@@ -307,10 +308,18 @@ class SyncPageWidget(QWidget):
         al.setContentsMargins(18, 16, 18, 18)
         al.setSpacing(10)
         seg_row = QHBoxLayout()
-        self.seg = Segmented([('login', '登录已有账号'), ('register', '注册新账号')])
-        self.seg.set_value('login')
-        self.seg.changed.connect(self._set_mode)
-        seg_row.addWidget(self.seg)
+        seg_row.setSpacing(8)
+        self._mode_group = QButtonGroup(self)
+        self._mode_group.setExclusive(True)
+        self.tab_login = Chip('登录已有账号', checkable=True, height=34)
+        self.tab_register = Chip('注册新账号', checkable=True, height=34)
+        self.tab_login.setChecked(True)
+        self._mode_group.addButton(self.tab_login)
+        self._mode_group.addButton(self.tab_register)
+        self.tab_login.clicked.connect(lambda _=False: self._set_mode('login'))
+        self.tab_register.clicked.connect(lambda _=False: self._set_mode('register'))
+        seg_row.addWidget(self.tab_login)
+        seg_row.addWidget(self.tab_register)
         seg_row.addStretch(1)
         al.addLayout(seg_row)
 
@@ -338,7 +347,7 @@ class SyncPageWidget(QWidget):
         self.auth_btn = QPushButton('登录并同步')
         self.auth_btn.setObjectName('accent')
         self.auth_btn.setCursor(Qt.PointingHandCursor)
-        self.auth_btn.clicked.connect(self._submit_auth)
+        self.auth_btn.clicked.connect(lambda _=False: self._submit_auth())
         btn_row.addWidget(self.auth_btn)
         btn_row.addStretch(1)
         al.addLayout(btn_row)
@@ -354,17 +363,17 @@ class SyncPageWidget(QWidget):
         self.btn_merge = QPushButton('立即同步（智能合并）')
         self.btn_merge.setObjectName('accent')
         self.btn_merge.setCursor(Qt.PointingHandCursor)
-        self.btn_merge.clicked.connect(lambda: win.sync_run('merge', False))
+        self.btn_merge.clicked.connect(lambda _=False: win.sync_run('merge', False))
         self.btn_push = QPushButton('上传覆盖云端')
         self.btn_push.setCursor(Qt.PointingHandCursor)
-        self.btn_push.clicked.connect(lambda: win.sync_run('push', False))
+        self.btn_push.clicked.connect(lambda _=False: win.sync_run('push', False))
         self.btn_pull = QPushButton('从云端拉取覆盖')
         self.btn_pull.setCursor(Qt.PointingHandCursor)
-        self.btn_pull.clicked.connect(lambda: win.sync_run('pull', False))
+        self.btn_pull.clicked.connect(lambda _=False: win.sync_run('pull', False))
         self.btn_logout = QPushButton('退出账号')
         self.btn_logout.setObjectName('danger')
         self.btn_logout.setCursor(Qt.PointingHandCursor)
-        self.btn_logout.clicked.connect(win.sync_logout)
+        self.btn_logout.clicked.connect(lambda _=False: win.sync_logout())
         for b in (self.btn_merge, self.btn_push, self.btn_pull):
             arow.addWidget(b)
         arow.addStretch(1)
@@ -414,6 +423,8 @@ class SyncPageWidget(QWidget):
     def _set_mode(self, mode):
         self._mode = mode
         reg = mode == 'register'
+        self.tab_login.setChecked(not reg)
+        self.tab_register.setChecked(reg)
         self.w_pass2.setVisible(reg)
         self.w_invite.setVisible(reg)
         self.auth_btn.setText('注册并首次同步' if reg else '登录并同步')
