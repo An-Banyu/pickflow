@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from app import bilibili, cloud_sync, collection, core, secure_store, theme
+from app import bilibili, cloud_sync, collection, core, secure_store
 from app.config import Settings
 
 
@@ -259,6 +259,10 @@ class LiftedLimitsAndThemeTest(unittest.TestCase):
         self.assertEqual(s.cloud_workers, 8)
 
     def test_luminous_sapphire_palettes(self):
+        try:
+            from app import theme
+        except ImportError:
+            self.skipTest('PySide6 not installed in headless CI')
         for pal in (theme.LIGHT, theme.DARK, theme.OLED):
             self.assertIn('brand', pal)
             self.assertIn('brand2', pal)
