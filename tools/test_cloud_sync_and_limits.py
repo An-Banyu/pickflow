@@ -163,6 +163,9 @@ class CloudSyncEndToEndTest(unittest.TestCase):
         self.orig_cookie_dir = core.COOKIE_DIR
         self.orig_bili_cookie = bilibili.COOKIE_PATH
         self.orig_bili_meta = bilibili.META_PATH
+        self.orig_backend = secure_store._backend
+        if not secure_store.available():
+            secure_store.set_backend(lambda d: d, lambda d: d)
         self.state = _MockSyncState(invite='PF-SECRET')
         self.srv, self.url = _start_mock_server(self.state)
 
@@ -173,6 +176,7 @@ class CloudSyncEndToEndTest(unittest.TestCase):
         core.COOKIE_DIR = self.orig_cookie_dir
         bilibili.COOKIE_PATH = self.orig_bili_cookie
         bilibili.META_PATH = self.orig_bili_meta
+        secure_store._backend = self.orig_backend
 
     def _switch_device(self, name):
         d = os.path.join(self.tmp, name)

@@ -122,7 +122,7 @@ func TestTransferClaimsOnlyNewFiles(t *testing.T) {
 				oldID = 99
 			}
 			d.files[oldID] = ownFile{FileID: oldID, ParentFileID: 7, Etag: f.etag, FileName: "其他任务.zip"}
-			store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nil)
+			store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nopTestProtector{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -148,7 +148,7 @@ func TestTransferClaimsOnlyNewFiles(t *testing.T) {
 func TestConcurrentTransfersHaveIndependentFiles(t *testing.T) {
 	f := newFake123(t)
 	d := addDrive(f)
-	store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nil)
+	store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nopTestProtector{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +201,7 @@ func TestNoTrafficFallsBackToTempTransfer(t *testing.T) {
 	f := newFake123(t)
 	d := addDrive(f)
 	ctx := context.Background()
-	store, _ := account.Open(filepath.Join(t.TempDir(), "a.dat"), nil)
+	store, _ := account.Open(filepath.Join(t.TempDir(), "a.dat"), nopTestProtector{})
 	store.Put(account.Account{Provider: share.Pan123, UID: "2", Token: "TOKEN_APP"})
 	sess, err := New(f.srv.Client(), store).Open(ctx, share.Link{Provider: share.Pan123, ID: "NOFLOW"}, "1234")
 	if err != nil {
@@ -271,7 +271,7 @@ func TestTempCopyOrFolderGone(t *testing.T) {
 		original.ServeHTTP(w, req)
 	})
 	ctx := context.Background()
-	store, _ := account.Open(filepath.Join(t.TempDir(), "a.dat"), nil)
+	store, _ := account.Open(filepath.Join(t.TempDir(), "a.dat"), nopTestProtector{})
 	_ = store.Put(account.Account{Provider: share.Pan123, UID: "2", Token: "TOKEN_APP"})
 	r := NewResolver(f.srv.Client(), store)
 	raw, _ := json.Marshal(taskSource{ShareKey: "NOFLOW", SharePwd: "1234", FileID: 88, Name: "资料.zip", Etag: f.etag, Size: int64(len(f.content)), S3KeyFlag: "1-0"})
@@ -330,7 +330,7 @@ func TestTransferPersistsWhenDownloadResolutionFails(t *testing.T) {
 			f := newFake123(t)
 			d := addDrive(f)
 			ctx := context.Background()
-			store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nil)
+			store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nopTestProtector{})
 			if err != nil {
 				t.Fatal(err)
 			}

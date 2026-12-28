@@ -15,6 +15,11 @@ import (
 	"pandl/internal/share"
 )
 
+type nopTestProtector struct{}
+
+func (nopTestProtector) Protect(b []byte) ([]byte, error)   { return append([]byte(nil), b...), nil }
+func (nopTestProtector) Unprotect(b []byte) ([]byte, error) { return append([]byte(nil), b...), nil }
+
 // 登录失效以后，分享照样打得开，但取下载地址、列文件、转存、删文件给的都是 20101「未登录」，不是 401
 // （2026-12-12 在两个真的失效了的账号上看到的；以前没认出来，设置里一直写着「已登录」）。
 func TestExpiredLogin(t *testing.T) {
@@ -34,7 +39,7 @@ func TestExpiredLogin(t *testing.T) {
 	defer srv.Close()
 	apiBase = srv.URL + "/b/api"
 	ctx := context.Background()
-	store, err := account.Open(filepath.Join(t.TempDir(), "acc.dat"), nil)
+	store, err := account.Open(filepath.Join(t.TempDir(), "acc.dat"), nopTestProtector{})
 	if err != nil {
 		t.Fatal(err)
 	}

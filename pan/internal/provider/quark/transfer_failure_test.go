@@ -28,7 +28,7 @@ func TestTransferPersistsWhenDownloadURLFails(t *testing.T) {
 		}
 		original.ServeHTTP(w, req)
 	})
-	store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nil)
+	store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nopTestProtector{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -15,7 +15,7 @@ import (
 func TestTransferPersistsBeforeGettingDownloadURL(t *testing.T) {
 	f := newFake123(t)
 	d := addDrive(f)
-	store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nil)
+	store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nopTestProtector{})
 	if err != nil {
 		t.Fatal(err)
 	}

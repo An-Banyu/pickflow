@@ -157,27 +157,27 @@ type request struct {
 
 // params 是所有方法参数的并集（各方法只用到其中几个）。
 type params struct {
-	Text       string           `json:"text"`
-	Link       share.Link       `json:"link"`
-	Pwd        string           `json:"pwd"`
-	SessionID  string           `json:"sessionId"`
-	DirID      string           `json:"dirId"`
-	Entries    []share.Entry    `json:"entries"`
-	SaveDir    string           `json:"saveDir"`
-	Provider   string           `json:"provider"`
-	QRID       string           `json:"qrId"`
-	Token      string           `json:"token"`
+	Text       string            `json:"text"`
+	Link       share.Link        `json:"link"`
+	Pwd        string            `json:"pwd"`
+	SessionID  string            `json:"sessionId"`
+	DirID      string            `json:"dirId"`
+	Entries    []share.Entry     `json:"entries"`
+	SaveDir    string            `json:"saveDir"`
+	Provider   string            `json:"provider"`
+	QRID       string            `json:"qrId"`
+	Token      string            `json:"token"`
 	Accounts   []account.Account `json:"accounts"`
-	Overwrite  bool             `json:"overwrite"`
-	ID         string           `json:"id"`
-	IDs        []string         `json:"ids"`
-	DeleteFile bool             `json:"deleteFile"`
-	Force      bool             `json:"force"`
-	Code       string           `json:"code"`
-	Settings   *config.Settings `json:"settings"`
-	Request    int64            `json:"request"`
-	Sizes      []int64          `json:"sizes"`
-	Folders    int              `json:"folders"`
+	Overwrite  bool              `json:"overwrite"`
+	ID         string            `json:"id"`
+	IDs        []string          `json:"ids"`
+	DeleteFile bool              `json:"deleteFile"`
+	Force      bool              `json:"force"`
+	Code       string            `json:"code"`
+	Settings   *config.Settings  `json:"settings"`
+	Request    int64             `json:"request"`
+	Sizes      []int64           `json:"sizes"`
+	Folders    int               `json:"folders"`
 	// Telegram
 	URL      string `json:"url"`
 	Kind     string `json:"kind"`

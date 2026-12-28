@@ -33,6 +33,8 @@ jobs:
         run: python tools/test_app_update.py
       - name: 安全加固测试
         run: python tools/test_security_hardening.py
+      - name: 云同步与上限测试
+        run: python tools/test_cloud_sync_and_limits.py
       - name: 核心离线回归测试
         run: python tools/test_core_offline.py
 

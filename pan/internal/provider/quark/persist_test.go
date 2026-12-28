@@ -14,6 +14,11 @@ import (
 	"pandl/internal/share"
 )
 
+type nopTestProtector struct{}
+
+func (nopTestProtector) Protect(b []byte) ([]byte, error)   { return append([]byte(nil), b...), nil }
+func (nopTestProtector) Unprotect(b []byte) ([]byte, error) { return append([]byte(nil), b...), nil }
+
 func TestTransferPersistsBeforeGettingDownloadURL(t *testing.T) {
 	f := newFakeQuark(t)
 	original := f.srv.Config.Handler
@@ -24,7 +29,7 @@ func TestTransferPersistsBeforeGettingDownloadURL(t *testing.T) {
 		}
 		original.ServeHTTP(w, r)
 	})
-	store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nil)
+	store, err := account.Open(filepath.Join(t.TempDir(), "a.dat"), nopTestProtector{})
 	if err != nil {
 		t.Fatal(err)
 	}
