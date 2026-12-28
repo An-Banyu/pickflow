@@ -870,7 +870,7 @@ class PanModel(private val vm: MainViewModel, private val app: Application) {
     // ---------------------------------------------------------------- 网盘下载设置
     fun setting(key: String): Int = PanEngine.settings.optInt(key)
 
-    fun changeSetting(key: String, value: Int) {
+    fun changeSetting(key: String, value: Any) {
         val st = JSONObject(PanEngine.settings.toString()).put(key, value)
         PanEngine.call("saveSettings", JSONObject().put("settings", st)) { r, e ->
             if (e.isNotEmpty()) vm.toast("保存失败：$e")

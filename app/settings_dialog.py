@@ -20,9 +20,9 @@ from .config import (
 )
 from .ui import Combo, HLine, IconButton, NavItem, Segmented, Toggle
 
-PAGES = [('general', '常规', 'settings'), ('fonts', '字体', 'type'), ('download', '下载', 'download'), ('danmaku', '字幕与弹幕', 'subtitles'),
-         ('notify', '通知', 'bell'), ('network', '网络与登录', 'globe'), ('core', '解析内核', 'cube'),
-         ('about', '关于', 'info')]
+PAGES = [('general', '常规', 'settings'), ('sync', '账号与同步', 'cloud'), ('fonts', '字体', 'type'), ('download', '下载', 'download'),
+         ('danmaku', '字幕与弹幕', 'subtitles'), ('notify', '通知', 'bell'), ('network', '网络与登录', 'globe'),
+         ('core', '解析内核', 'cube'), ('about', '关于', 'info')]
 
 
 def _label(text, name, wrap=False):
@@ -442,13 +442,17 @@ class SettingsPanel(ui.Overlay):
         self._row(lay, '自动分文件夹', '', self._combo('subfolder', SUBFOLDER_MODES.items()))
         self._row(lay, '文件名格式', '', self._combo('filename_template',
                                                      [(k, v[0]) for k, v in FILENAME_TEMPLATES.items()]))
-        self._section(lay, '速度')
-        self._row(lay, '同时下载的任务数', '多个视频同时下载；网速一般时 2～3 个最合适', self._spin('max_concurrent', 1, 10))
+        self._section(lay, '速度与上限')
+        self._row(lay, '同时下载的任务数', '多个视频同时下载；网速一般时 2～3 个最合适（最高可调至 20）', self._spin('max_concurrent', 1, 20))
         self._row(lay, '每个文件的连接数', '直链格式（B站、抖音、YouTube、快手等大部分视频）一个文件同时用几条连接下载：'
-                  '空闲的连接会分走别的连接剩下的部分、慢的连接自动被换下，能跑满带宽。1 = 只用一条连接',
-                  self._spin('connections', 1, 32))
-        self._row(lay, '分片下载线程', '分片格式（HLS / DASH：很多小网站、网页里嗅探到的视频）每个任务同时下几片',
-                  self._spin('fragment_threads', 1, 16))
+                  '空闲的连接会分走别的连接剩下的部分、慢的连接自动被换下，能跑满带宽。1 = 只用一条连接（最高 64）',
+                  self._spin('connections', 1, 64))
+        self._row(lay, '分片下载线程', '分片格式（HLS / DASH：很多小网站、网页里嗅探到的视频）每个任务同时下几片（最高 32）',
+                  self._spin('fragment_threads', 1, 32))
+        sp_col = self._spin('max_collection_entries', 0, 50000, width=105)
+        sp_col.setSpecialValueText('不限')
+        self._row(lay, '合集 / 收藏夹最多抓取条数', '单个合集、播放列表、UP 主投稿或收藏夹单次最多抓取多少个视频；设为 0 表示不限制',
+                  sp_col)
         self._section(lay, '格式与封面')
         self._row(lay, '编码偏好', '同一清晰度有多种编码时优先选哪种（YouTube、B站常见）。编码、码率、大小都写在清晰度选项里。\n'
                   '· 画质优先：只比码率，选最高的，不管是什么编码\n'
@@ -465,12 +469,15 @@ class SettingsPanel(ui.Overlay):
         self._row(lay, '把封面写进视频文件', '资源管理器缩略图、播放器里直接显示封面', self._toggle('embed_cover'))
         self._section(lay, '网盘下载')
         self.pan_spins = {}
-        self._row(lay, '同时下载的文件数', '网盘分享里的文件同时下载几个', self._pan_spin('maxConcurrent', 1, 20))
-        self._row(lay, '每个文件的连接数', '多条连接一起下，能跑满带宽（百度网盘非会员会自动只用 1 条，避免被限速）',
+        self.pan_toggles = {}
+        self._row(lay, '同时下载的文件数', '网盘分享里的文件同时下载几个（最高可调至 30）', self._pan_spin('maxConcurrent', 1, 30))
+        self._row(lay, '每个文件的连接数', '多条连接一起下，能跑满带宽',
                   self._pan_spin('connsPerTask', 1, 64))
+        self._row(lay, '百度非会员允许并发连接（实验性）', '默认对百度非会员锁定单连接以防触发风控；打开后按上面的连接数并发下载，如频繁出验证码请关闭',
+                  self._pan_toggle('baiduMultiConn'))
         self._row(lay, '限速', '网盘、种子、Telegram 下载加起来的速度上限（视频不算在内）', self._pan_spin('speedLimitKB', 0, 1_000_000, 130, ' KB/s'),
                   status='0 = 不限速')
-        self._row(lay, '失败后自动重试', '网络断了、下载地址过期等情况自动重试的次数', self._pan_spin('maxAutoRetries', 0, 20))
+        self._row(lay, '失败后自动重试', '网络断了、下载地址过期等情况自动重试的次数（最高 50）', self._pan_spin('maxAutoRetries', 0, 50))
 
     def _pan_spin(self, key, lo, hi, width=90, suffix=''):
         sp = QSpinBox()
@@ -486,6 +493,12 @@ class SettingsPanel(ui.Overlay):
         sp.valueChanged.connect(lambda v, k=key, w=sp: None if w.hasFocus() else self._set_pan(k, v))
         self.pan_spins[key] = sp
         return sp
+
+    def _pan_toggle(self, key):
+        t = Toggle(bool(self.win.pan.settings.get(key, False)))
+        t.toggled.connect(lambda on, k=key: self._set_pan(k, bool(on)))
+        self.pan_toggles[key] = t
+        return t
 
     def _set_pan(self, key, value):
         eng = self.win.pan
@@ -503,6 +516,21 @@ class SettingsPanel(ui.Overlay):
                 sp.setValue(int(self.win.pan.settings[key] or 0))
                 sp.blockSignals(False)
             sp.setEnabled(self.win.pan.alive)
+        for key, t in getattr(self, 'pan_toggles', {}).items():
+            if key in self.win.pan.settings:
+                t.set_now(bool(self.win.pan.settings[key]))
+            t.setEnabled(self.win.pan.alive)
+
+    # ------------------------------------------------------------ 拾光账号与云同步
+    def _page_sync(self, lay):
+        from .sync_ui import SyncPageWidget
+        self._section(lay, '拾光账号与云同步', first=True)
+        self.sync_page = SyncPageWidget(self, self.win)
+        lay.addWidget(self.sync_page)
+
+    def refresh_sync(self, err=''):
+        if hasattr(self, 'sync_page'):
+            self.sync_page.refresh(err)
 
     def _change_dir(self):
         d = QFileDialog.getExistingDirectory(self, '选择保存位置', self.s.download_dir)

@@ -36,6 +36,7 @@ local.properties
 /build/
 /build_single_instance/
 /ffmpeg/
+/pan/bin/
 *.apk
 *.aab
 *.zip
@@ -64,3 +65,8 @@ pan/internal/provider/telegram/builtin/api.txt
 
 # 开发交接记录（本地用，含测试账号/链接说明）
 /开发交接/
+
+# 云同步后端本地部署配置（含个人 Cloudflare D1 ID，不提交到公开仓库）
+sync-worker/wrangler.local.toml
+sync-worker/.wrangler/
+sync-worker/node_modules/

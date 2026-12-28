@@ -18,7 +18,8 @@ from PySide6.QtCore import (
     QSize, Qt, QTimer, QVariantAnimation, Signal,
 )
 from PySide6.QtGui import (
-    QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPainterPathStroker, QPen, QPixmap, QTransform,
+    QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPainterPathStroker, QPen, QPixmap,
+    QTransform,
 )
 from PySide6.QtWidgets import (
     QAbstractButton, QApplication, QButtonGroup, QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QLayout, QMainWindow,
@@ -202,32 +203,33 @@ def _rounded_poly(pts, radii):
 
 
 def spark_paths(T, t=None):
-    """极简折纸下载标（与 app 图标同一图形），T 为图块边长。t 不为 None 时做柔和呼吸下降动画。"""
+    """拾光棱镜下载标（与新版晶透棱镜图标同源），T 为图块边长。t 不为 None 时做柔和呼吸浮动动画。"""
     cx = 0.50 * T
-    dy1 = 0.0 if t is None else 0.045 * T * (0.5 - 0.5 * math.cos(t * 2 * math.pi / 1.3))
-    dy2 = 0.0 if t is None else 0.032 * T * (0.5 - 0.5 * math.cos(t * 2 * math.pi / 1.3 - 0.7))
+    dy = 0.0 if t is None else 0.048 * T * (0.5 - 0.5 * math.cos(t * 2 * math.pi / 1.35))
 
-    def pt(dx, y, dy=0.0):
-        return (cx + dx * T, y * T + dy)
+    def pt(dx, y, off=0.0):
+        return (cx + dx * T, y * T + off)
 
-    r_big, r_mid = 0.018 * T, 0.014 * T
-    stem = _rounded_poly(
-        [pt(-0.088, 0.182, dy1), pt(0.0, 0.226, dy1), pt(0.088, 0.182, dy1),
-         pt(0.070, 0.396, dy1), pt(0.0, 0.494, dy1), pt(-0.070, 0.396, dy1)],
-        [r_mid, 0.008 * T, r_mid, r_mid, 0.010 * T, r_mid],
+    r_sm, r_md = 0.016 * T, 0.022 * T
+    # 整体晶透棱镜箭头外轮廓
+    arrow = _rounded_poly(
+        [pt(-0.105, 0.165, dy), pt(0.105, 0.165, dy), pt(0.105, 0.455, dy),
+         pt(0.265, 0.455, dy), pt(0.0, 0.705, dy), pt(-0.265, 0.455, dy), pt(-0.105, 0.455, dy)],
+        [r_sm, r_sm, 0.008 * T, r_md, r_md, r_md, 0.008 * T],
     )
-    wings = _rounded_poly(
-        [pt(-0.276, 0.368, dy2), pt(-0.202, 0.312, dy2), pt(0.0, 0.548, dy2),
-         pt(0.202, 0.312, dy2), pt(0.276, 0.368, dy2), pt(0.0, 0.688, dy2)],
-        [r_big, r_mid, 0.010 * T, r_mid, r_big, r_big],
+    # 左侧受光棱面高光（模拟水晶折射）
+    facet = _rounded_poly(
+        [pt(-0.105, 0.165, dy), pt(0.0, 0.215, dy), pt(0.0, 0.705, dy),
+         pt(-0.265, 0.455, dy), pt(-0.105, 0.455, dy)],
+        [r_sm, 0.006 * T, r_md, r_md, 0.006 * T],
     )
     tray = QPainterPath()
-    tray.addRoundedRect(QRectF(cx - 0.264 * T, 0.752 * T, 0.528 * T, 0.066 * T), 0.033 * T, 0.033 * T)
-    return [stem, wings, tray]
+    tray.addRoundedRect(QRectF(cx - 0.275 * T, 0.775 * T, 0.550 * T, 0.068 * T), 0.034 * T, 0.034 * T)
+    return [arrow, facet, tray]
 
 
 class Spark(QWidget):
-    """应用标志（极简折纸下载标）。set_busy(True) 时折纸箭羽上下呼吸律动。"""
+    """应用标志（拾光晶透棱镜下载标）。set_busy(True) 时箭体柔和呼吸律动。"""
 
     def __init__(self, size=28, parent=None, color_role='brand'):
         super().__init__(parent)
@@ -255,14 +257,21 @@ class Spark(QWidget):
         T = S / 0.78
         p.translate(self.width() / 2 - 0.50 * T, self.height() / 2 - 0.50 * T)
         p.setPen(Qt.NoPen)
-        base_col = c(self.role)
+        c1 = c(self.role)
+        c2 = c('brand2') if self.role == 'brand' else c1
+        grad = QLinearGradient(0.18 * T, 0.15 * T, 0.82 * T, 0.85 * T)
+        grad.setColorAt(0.0, c1)
+        grad.setColorAt(1.0, c2)
         t = (time.monotonic() - self._t0) if self._busy else None
-        for idx, path in enumerate(spark_paths(T, t)):
-            col = QColor(base_col)
-            if idx == 1:
-                col.setAlphaF(col.alphaF() * 0.85)
-            p.setBrush(col)
-            p.drawPath(path)
+        arrow, facet, tray = spark_paths(T, t)
+        p.setBrush(grad)
+        p.drawPath(arrow)
+        hl = QColor('#ffffff')
+        hl.setAlphaF(0.28 if not theme.is_dark() else 0.22)
+        p.setBrush(hl)
+        p.drawPath(facet)
+        p.setBrush(grad)
+        p.drawPath(tray)
 
 
 # ---------------------------------------------------------------- 按钮
@@ -302,7 +311,15 @@ class IconButton(_HoverButton):
         en, down, hov, v = self.isEnabled(), self.isDown(), self._hov(), self.variant
         border = None
         if v == 'accent':
-            bg = c('accent_off') if not en else c('accent_press' if down else 'accent_hover' if hov else 'accent')
+            if not en:
+                bg = c('accent_off')
+            elif down:
+                bg = c('accent_press')
+            else:
+                g = QLinearGradient(r.topLeft(), r.bottomRight())
+                g.setColorAt(0.0, c('accent_hover' if hov else 'accent'))
+                g.setColorAt(1.0, c('brand' if hov else 'brand2'))
+                bg = g
             fg = c('on_accent')
         elif v == 'primary':
             bg = c('primary_off') if not en else c('primary_hover' if hov or down else 'primary')
@@ -475,16 +492,26 @@ class NavItem(_HoverButton):
         if on or hov or self.isDown():
             p.setPen(Qt.NoPen)
             p.setBrush(c('selected') if on else c('press') if self.isDown() else c('hover'))
-            p.drawRoundedRect(r, 8, 8)
-        x = (self.width() - 20) / 2 if self.collapsed else 9
+            p.drawRoundedRect(r, 10, 10)
+        if on and not self.collapsed:
+            ind = QLinearGradient(0, 7, 0, self.height() - 7)
+            ind.setColorAt(0.0, c('brand'))
+            ind.setColorAt(1.0, c('brand2'))
+            p.setPen(Qt.NoPen)
+            p.setBrush(ind)
+            p.drawRoundedRect(QRectF(2.5, 8, 3.0, max(12.0, self.height() - 16)), 1.5, 1.5)
+        x = (self.width() - 20) / 2 if self.collapsed else 11
         iy = (self.height() - 20) / 2
         if self.special:
+            g = QLinearGradient(x, iy, x + 20, iy + 20)
+            g.setColorAt(0.0, c('accent_hover' if hov else 'accent'))
+            g.setColorAt(1.0, c('brand2'))
             p.setPen(Qt.NoPen)
-            p.setBrush(c('accent_hover' if hov else 'accent'))
+            p.setBrush(g)
             p.drawEllipse(QRectF(x, iy, 20, 20))
             icons.paint(p, 'plus', QRectF(x + 4, iy + 4, 12, 12), c('on_accent'), 2.4)
         elif self._icon:
-            icons.paint(p, self._icon, QRectF(x + 1, iy + 1, 18, 18), c('text' if on or hov else 'text2'))
+            icons.paint(p, self._icon, QRectF(x + 1, iy + 1, 18, 18), c('brand' if on else 'text' if hov else 'text2'))
         if self.badge:
             f = px_font(11, 600, area='side')
             bw = max(18, px_metrics(11, 600, 'side').horizontalAdvance(self.badge) + 10)
@@ -581,6 +608,11 @@ class Card(QFrame):
         p.setPen(QPen(c(self.border), 1) if self.border else Qt.NoPen)
         p.setBrush(c(self.fill) if self.fill else Qt.NoBrush)
         p.drawRoundedRect(r, self.radius, self.radius)
+        if theme.is_dark() and self.fill == 'surface' and self.border:
+            top_hl = QColor('#ffffff')
+            top_hl.setAlphaF(0.06)
+            p.setPen(QPen(top_hl, 1))
+            p.drawLine(QPointF(r.left() + self.radius, r.top() + 0.5), QPointF(r.right() - self.radius, r.top() + 0.5))
 
 
 class HLine(QWidget):
@@ -625,7 +657,13 @@ class ProgressLine(QWidget):
         col = c(self.role)
         if self.value > 0:
             w = max(r.height(), r.width() * self.value)
-            p.setBrush(col)
+            if self.role == 'brand':
+                g = QLinearGradient(0, 0, w, 0)
+                g.setColorAt(0.0, c('brand'))
+                g.setColorAt(1.0, c('brand2'))
+                p.setBrush(g)
+            else:
+                p.setBrush(col)
             p.drawRoundedRect(QRectF(0, 0, w, r.height()), rad, rad)
         if self.indeterminate:
             t = (time.monotonic() % 1.6) / 1.6
@@ -1574,7 +1612,12 @@ class Composer(QWidget):
             p.drawRoundedRect(r.adjusted(-i * 0.8, -i * 0.4 + 2, i * 0.8, i + 2), rad + i * 0.6, rad + i * 0.6)
         p.setBrush(c('surface'))
         focus = self.edit.hasFocus()
-        p.setPen(QPen(c('border_strong') if focus else c('border'), 1))
+        if focus:
+            halo = QColor(c('brand'))
+            halo.setAlphaF(0.14 if not theme.is_dark() else 0.20)
+            p.setPen(QPen(halo, 3.5))
+            p.drawRoundedRect(r.adjusted(-1.0, -1.0, 1.0, 1.0), rad + 1, rad + 1)
+        p.setPen(QPen(c('border_focus') if focus else c('border'), 1.2 if focus else 1.0))
         p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), rad, rad)
 
 

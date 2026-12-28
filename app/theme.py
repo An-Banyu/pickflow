@@ -18,69 +18,58 @@ def _a(hex_rgb, alpha):
     return f'#{round(alpha * 255):02x}{hex_rgb[1:]}'
 
 
-# 颜色参照 Claude 官方应用的新版（v2）配色（官方桌面 App 的界面文件里的颜色变量）。
-# panel：设置面板这类浮在页面上的大面板（深色下比页面亮一档，和官方一样）。
+# 拾光下载（PickFlow）专属「拾光曜蓝 / Luminous Sapphire」配色体系（浅色 / 深色 / 纯黑 OLED）。
 LIGHT = {
-    # 页面 #fcfcfb、侧边栏 #fafaf9：和官方桌面 App 一样，侧边栏几乎和页面同色，只靠一条细线分开
-    'bg': '#fcfcfb', 'sidebar': '#fafaf9', 'surface': '#ffffff', 'field': '#ffffff', 'menu': '#ffffff', 'panel': '#ffffff',
-    'subtle': '#f3f3f0', 'chip': '#f6f6f4',
-    'hover': _a('#1e1e1d', 0.05), 'press': _a('#1e1e1d', 0.09), 'selected': '#efeeea', 'menu_hover': '#f3f3f0',
-    'border': _a('#1e1e1d', 0.11), 'border_strong': _a('#1e1e1d', 0.20), 'border_focus': _a('#1e1e1d', 0.38),
-    'text': '#131313', 'text2': '#383835', 'text3': '#7b7974', 'text4': '#a5a49a',
-    'brand': '#1d7afc', 'accent': '#0f5cd6', 'accent_hover': '#0c4eb8', 'accent_press': '#093f99',
-    'accent_off': '#a9cbfb', 'on_accent': '#ffffff', 'tint_accent': _a('#1d7afc', 0.13),
-    'primary': '#131313', 'primary_hover': '#2c2c2a', 'on_primary': '#f9f9f7', 'primary_off': '#d2d1c7',
-    'ok': '#3f7a2e', 'tint_ok': _a('#4f8a3a', 0.14), 'err': '#c0392f', 'tint_err': _a('#d03b3b', 0.11),
-    'warn': '#9a6a12', 'info': '#256abf', 'tint_info': _a('#2370cd', 0.12),
-    'track': '#e7e6e1', 'scroll': _a('#1e1e1d', 0.18), 'scroll_hover': _a('#1e1e1d', 0.32),
-    # Claude 款滚动条（ui.FluentBar / ui.FluentStyle，侧边栏和各页面都用）：官方 App 样式表里的
-    # scrollbar-color = hsla(--border-300 / 35%)，--border-300 浅色是 #1e1e1d、深色是 #e0e0e0（在 #1f1f1f 的侧边栏上正好是截图里的 #626262）
-    'side_scroll': _a('#1e1e1d', 0.35), 'side_scroll_hover': _a('#1e1e1d', 0.47), 'side_scroll_press': _a('#1e1e1d', 0.58),
-    'scrim': _a('#131313', 0.32), 'shadow': _a('#20201f', 0.10), 'selection': _a('#1d7afc', 0.25),
-    'tooltip': '#131313', 'on_tooltip': '#f9f9f7', 'avatar': '#0f5cd6',
+    'bg': '#f6f8fc', 'sidebar': '#eef2f9', 'surface': '#ffffff', 'field': '#ffffff', 'menu': '#ffffff', 'panel': '#f9fbff',
+    'subtle': '#eef2f8', 'chip': '#f2f5fb',
+    'hover': _a('#0f172a', 0.05), 'press': _a('#0f172a', 0.09), 'selected': '#e2ebfa', 'menu_hover': '#edf2fa',
+    'border': _a('#0f1c38', 0.09), 'border_strong': _a('#0f1c38', 0.17), 'border_focus': _a('#1d6ff2', 0.52),
+    'text': '#0f172a', 'text2': '#334155', 'text3': '#64748b', 'text4': '#94a3b8',
+    'brand': '#1d6ff2', 'brand2': '#0ea5e9', 'accent': '#145ee0', 'accent_hover': '#0f4fc4', 'accent_press': '#0b41a6',
+    'accent_off': '#a9cbfb', 'on_accent': '#ffffff', 'tint_accent': _a('#1d6ff2', 0.12),
+    'primary': '#0f172a', 'primary_hover': '#1e293b', 'on_primary': '#f8fafc', 'primary_off': '#cbd5e1',
+    'ok': '#16803c', 'tint_ok': _a('#16a34a', 0.13), 'err': '#dc2626', 'tint_err': _a('#dc2626', 0.11),
+    'warn': '#b45309', 'info': '#0284c7', 'tint_info': _a('#0284c7', 0.12),
+    'track': '#e2e8f0', 'scroll': _a('#0f172a', 0.18), 'scroll_hover': _a('#0f172a', 0.34),
+    'side_scroll': _a('#0f172a', 0.28), 'side_scroll_hover': _a('#0f172a', 0.42), 'side_scroll_press': _a('#0f172a', 0.54),
+    'scrim': _a('#0f172a', 0.36), 'shadow': _a('#0f295c', 0.12), 'selection': _a('#1d6ff2', 0.22),
+    'tooltip': '#0f172a', 'on_tooltip': '#f8fafc', 'avatar': '#1d6ff2',
 }
 
-# 深色：从官方桌面 App 的截图取色——页面 #191919，侧边栏 #1f1f1f（只比页面亮一点点），侧边栏选中项 #404040；
-# 卡片 / 输入框 / 菜单在页面色上逐级变亮
+# 深色（曜石深海蓝黑，比平淡纯灰更有景深和通透感，衬托封面与极光蓝强调色）
 DARK = {
-    'bg': '#191919', 'sidebar': '#1f1f1f', 'surface': '#1f1f1f', 'field': '#222222', 'menu': '#2a2a2a', 'panel': '#1f1f1f',
-    'subtle': '#242424', 'chip': '#1f1f1f',
-    'hover': _a('#ffffff', 0.06), 'press': _a('#ffffff', 0.10), 'selected': '#404040', 'menu_hover': '#383838',
-    'border': _a('#ffffff', 0.10), 'border_strong': _a('#ffffff', 0.17), 'border_focus': _a('#ffffff', 0.32),
-    'text': '#f9f9f7', 'text2': '#c3c2b7', 'text3': '#97958d', 'text4': '#6d6b67',
-    'brand': '#4da3ff', 'accent': '#2e86f5', 'accent_hover': '#4697ff', 'accent_press': '#1e6fd9',
-    'accent_off': '#253c5e', 'on_accent': '#ffffff', 'tint_accent': _a('#4da3ff', 0.18),
-    'primary': '#f9f9f7', 'primary_hover': '#e1e0d9', 'on_primary': '#131313', 'primary_off': '#454442',
-    'ok': '#8cc26a', 'tint_ok': _a('#4f8a3a', 0.28), 'err': '#eb6263', 'tint_err': _a('#d03b3b', 0.24),
-    'warn': '#dcaa4f', 'info': '#5598e7', 'tint_info': _a('#2370cd', 0.24),
-    'track': '#2c2c2c', 'scroll': _a('#ffffff', 0.16), 'scroll_hover': _a('#ffffff', 0.30),
-    'side_scroll': _a('#e0e0e0', 0.35), 'side_scroll_hover': _a('#e0e0e0', 0.47), 'side_scroll_press': _a('#e0e0e0', 0.58),
-    'scrim': _a('#000000', 0.55), 'shadow': _a('#000000', 0.45), 'selection': _a('#4da3ff', 0.35),
-    'tooltip': '#f9f9f7', 'on_tooltip': '#131313', 'avatar': '#2e86f5',
+    'bg': '#0d1118', 'sidebar': '#121822', 'surface': '#161d29', 'field': '#1a2230', 'menu': '#1e2736', 'panel': '#141b26',
+    'subtle': '#1a2230', 'chip': '#18202e',
+    'hover': _a('#e2efff', 0.06), 'press': _a('#e2efff', 0.10), 'selected': '#203048', 'menu_hover': '#243248',
+    'border': _a('#cbdcf7', 0.10), 'border_strong': _a('#cbdcf7', 0.18), 'border_focus': _a('#38bdf8', 0.55),
+    'text': '#f1f5f9', 'text2': '#cbd5e1', 'text3': '#8ea0b8', 'text4': '#5d6e85',
+    'brand': '#38bdf8', 'brand2': '#2563eb', 'accent': '#2563eb', 'accent_hover': '#3b82f6', 'accent_press': '#1d4ed8',
+    'accent_off': '#1e3554', 'on_accent': '#ffffff', 'tint_accent': _a('#38bdf8', 0.16),
+    'primary': '#f1f5f9', 'primary_hover': '#e2e8f0', 'on_primary': '#0f172a', 'primary_off': '#334155',
+    'ok': '#4ade80', 'tint_ok': _a('#22c55e', 0.20), 'err': '#f87171', 'tint_err': _a('#ef4444', 0.20),
+    'warn': '#fbbf24', 'info': '#38bdf8', 'tint_info': _a('#38bdf8', 0.18),
+    'track': '#222d3f', 'scroll': _a('#cbdcf7', 0.18), 'scroll_hover': _a('#cbdcf7', 0.34),
+    'side_scroll': _a('#cbdcf7', 0.28), 'side_scroll_hover': _a('#cbdcf7', 0.42), 'side_scroll_press': _a('#cbdcf7', 0.54),
+    'scrim': _a('#000000', 0.62), 'shadow': _a('#000000', 0.52), 'selection': _a('#38bdf8', 0.30),
+    'tooltip': '#f1f5f9', 'on_tooltip': '#0f172a', 'avatar': '#2563eb',
 }
 
-# 纯黑（OLED）：背景 #000000（OLED 屏上黑色部分不发光、更省电），针对纯黑的几个毛病做了处理：
-# 1. 晕光：纯白字在纯黑底上会「渗」进黑色、看着发虚（散光的人更明显），文字改用不刺眼的暖白 #e2e1dc（对比度约 15:1，
-#    不是 21:1），次要文字也相应调暗；大块的白色按钮（primary）也调暗一档。
-# 2. 拖影：OLED 像素从「全黑熄灭」到「点亮」反应慢，滚动时文字会拖出残影——会滚动的内容都放在 #121212 起步的深灰卡片 / 面板上，
-#    文字底下的像素一直亮着；文字不用纯白也让亮灭落差更小。
-# 3. 没有层次：黑色上看不见阴影，靠逐级变亮的深灰（#121212 → #161616 → #1c1c1c）和更明显一点的细边框来分层。
-# 4. 颜色发颤：高饱和的颜色在纯黑上会「发颤」，成功 / 失败 / 提示色都降低了饱和度。
+# 纯黑（OLED）：背景纯黑，卡片带微冷深海灰层次，防晕光、防拖影
 OLED = {
-    'bg': '#000000', 'sidebar': '#000000', 'surface': '#121212', 'field': '#161616', 'menu': '#1c1c1c', 'panel': '#121212',
-    'subtle': '#141414', 'chip': '#121212',
-    'hover': _a('#ffffff', 0.06), 'press': _a('#ffffff', 0.10), 'selected': '#1e1e1e', 'menu_hover': '#262626',
-    'border': _a('#ffffff', 0.12), 'border_strong': _a('#ffffff', 0.20), 'border_focus': _a('#ffffff', 0.36),
-    'text': '#e2e1dc', 'text2': '#b5b3ab', 'text3': '#8e8c85', 'text4': '#64625d',
-    'brand': '#5ba8ff', 'accent': '#3b8ef5', 'accent_hover': '#539eff', 'accent_press': '#2677db',
-    'accent_off': '#223652', 'on_accent': '#f4f3ef', 'tint_accent': _a('#5ba8ff', 0.16),
-    'primary': '#d9d8d2', 'primary_hover': '#e6e5e0', 'on_primary': '#121212', 'primary_off': '#3a3936',
-    'ok': '#93b885', 'tint_ok': _a('#4f8a3a', 0.22), 'err': '#e07a72', 'tint_err': _a('#d03b3b', 0.20),
-    'warn': '#d6ad62', 'info': '#86aee0', 'tint_info': _a('#2370cd', 0.20),
-    'track': '#242424', 'scroll': _a('#ffffff', 0.14), 'scroll_hover': _a('#ffffff', 0.26),
-    'side_scroll': _a('#e0e0e0', 0.35), 'side_scroll_hover': _a('#e0e0e0', 0.47), 'side_scroll_press': _a('#e0e0e0', 0.58),
-    'scrim': _a('#000000', 0.72), 'shadow': _a('#000000', 0.60), 'selection': _a('#5ba8ff', 0.32),
-    'tooltip': '#e2e1dc', 'on_tooltip': '#121212', 'avatar': '#3b8ef5',
+    'bg': '#000000', 'sidebar': '#000000', 'surface': '#0f141e', 'field': '#131a26', 'menu': '#17202e', 'panel': '#0e131c',
+    'subtle': '#121824', 'chip': '#101622',
+    'hover': _a('#e2efff', 0.06), 'press': _a('#e2efff', 0.10), 'selected': '#1a273b', 'menu_hover': '#1f2d42',
+    'border': _a('#cbdcf7', 0.12), 'border_strong': _a('#cbdcf7', 0.20), 'border_focus': _a('#38bdf8', 0.55),
+    'text': '#e2e8f0', 'text2': '#b6c2d2', 'text3': '#8393a8', 'text4': '#58667a',
+    'brand': '#38bdf8', 'brand2': '#3b82f6', 'accent': '#2563eb', 'accent_hover': '#3b82f6', 'accent_press': '#1d4ed8',
+    'accent_off': '#1b2f4d', 'on_accent': '#f8fafc', 'tint_accent': _a('#38bdf8', 0.15),
+    'primary': '#dbe4f0', 'primary_hover': '#edf2f7', 'on_primary': '#0b1018', 'primary_off': '#2a3545',
+    'ok': '#6ee7b7', 'tint_ok': _a('#10b981', 0.18), 'err': '#f87171', 'tint_err': _a('#ef4444', 0.18),
+    'warn': '#fcd34d', 'info': '#7dd3fc', 'tint_info': _a('#38bdf8', 0.16),
+    'track': '#1c2536', 'scroll': _a('#cbdcf7', 0.16), 'scroll_hover': _a('#cbdcf7', 0.28),
+    'side_scroll': _a('#cbdcf7', 0.28), 'side_scroll_hover': _a('#cbdcf7', 0.42), 'side_scroll_press': _a('#cbdcf7', 0.54),
+    'scrim': _a('#000000', 0.74), 'shadow': _a('#000000', 0.65), 'selection': _a('#38bdf8', 0.28),
+    'tooltip': '#e2e8f0', 'on_tooltip': '#0b1018', 'avatar': '#2563eb',
 }
 
 P = dict(LIGHT)          # 当前主题的颜色
@@ -352,17 +341,22 @@ QLabel#link {{ color: {p['accent']}; }}
 /* ---------- 按钮 ---------- */
 QPushButton {{
     background: {p['surface']}; color: {p['text']}; border: 1px solid {p['border_strong']};
-    border-radius: 8px; padding: 6px 14px;
+    border-radius: 10px; padding: 6px 14px;
 }}
 QPushButton:hover {{ background: {p['chip']}; border-color: {p['border_focus']}; }}
 QPushButton:pressed {{ background: {p['subtle']}; }}
 QPushButton:disabled {{ color: {p['text4']}; border-color: {p['border']}; background: transparent; }}
-QPushButton#primary {{ background: {p['primary']}; color: {p['on_primary']}; border: none; font-weight: 600; padding: 7px 15px; }}
+QPushButton#primary {{ background: {p['primary']}; color: {p['on_primary']}; border: none; font-weight: 600; padding: 7px 16px; }}
 QPushButton#primary:hover {{ background: {p['primary_hover']}; }}
 QPushButton#primary:disabled {{ background: {p['primary_off']}; color: {p['on_primary']}; }}
 QPushButton#primary[compact="true"] {{ padding: 4px 13px; }}
-QPushButton#accent {{ background: {p['accent']}; color: {p['on_accent']}; border: none; font-weight: 600; padding: 7px 15px; }}
-QPushButton#accent:hover {{ background: {p['accent_hover']}; }}
+QPushButton#accent {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {p['accent']}, stop:1 {p['brand2']});
+    color: {p['on_accent']}; border: none; font-weight: 600; padding: 7px 16px;
+}}
+QPushButton#accent:hover {{
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {p['accent_hover']}, stop:1 {p['brand']});
+}}
 QPushButton#accent:pressed {{ background: {p['accent_press']}; }}
 QPushButton#accent:disabled {{ background: {p['accent_off']}; }}
 QPushButton#done {{ background: {p['ok']}; color: {p['on_primary'] if is_dark() else '#ffffff'}; border: none; font-weight: 600; padding: 7px 15px; }}
@@ -454,7 +448,7 @@ QScrollArea {{ background: transparent; border: none; }}
 
 QProgressBar {{ background: {p['track']}; border: none; border-radius: 3px; max-height: 6px; min-height: 6px;
     text-align: center; color: transparent; }}
-QProgressBar::chunk {{ background: {p['brand']}; border-radius: 3px; }}
+QProgressBar::chunk {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {p['brand']}, stop:1 {p['brand2']}); border-radius: 3px; }}
 
 QTabWidget::pane {{ border: none; background: transparent; }}
 QTabBar::tab {{ background: transparent; color: {p['text3']}; padding: 7px 14px; border: none;

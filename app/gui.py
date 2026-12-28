@@ -34,6 +34,7 @@ from .config import DATA, ROOT, Settings, ffmpeg_dir
 from .episode_dialog import EpisodeDialog
 from .folder_dialog import FolderDialog, TextDialog
 from .cloud_ui import CloudMixin, task_cloud_text
+from .sync_ui import SyncMixin
 from .pan_ui import PanMixin
 from .search_panel import SearchPanel
 from .history import PAN, VIDEO, History, video_key
@@ -836,7 +837,7 @@ def _page_fetch(url, marks):
     return webpage.fetch(url, marks)
 
 
-class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, QMainWindow):
+class MainWindow(SyncMixin, CloudMixin, PanMixin, TgMixin, SniffMixin, QMainWindow):
     def __init__(self, instance=None):
         super().__init__()
         self.instance = instance         # 「只能开一个」的锁：重启软件时要先放开
@@ -849,6 +850,7 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, QMainWindow):
         self._force_quit = False         # 退出时不再问「还有任务没下完」（安装新版本前已经问过了）
         self._app_rel = None             # 查到的软件新版本（app_update.parse_release 的结果）
         self.settings = Settings.load()
+        collection.set_limits(self.settings.max_collection_entries, self.settings.max_collection_pages)
         ui.set_tips(self.settings.show_tips)
         browser.prefer(self.settings.login_browser)
         core.page_fetch = _page_fetch if self.settings.douyin_live else None
@@ -917,6 +919,7 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, QMainWindow):
         self._pan_init()
         self._tg_init()
         self._cloud_init()
+        self._sync_init()
         self._sniff_init()
         self._parse_timer = QTimer(self, singleShot=True, interval=400)     # 一次解析很多链接时合并刷新
         self._parse_timer.timeout.connect(self._after_history_change)
@@ -1618,18 +1621,23 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, QMainWindow):
         self.search_panel.open_search()
 
     def _update_account(self):
+        from . import cloud_sync
         info = self.bili_account
         nick = (self.settings.nickname or '').strip()
+        sync_st = cloud_sync.status()
+        sync_tag = f' · 云同步({sync_st["username"]})' if sync_st.get('logged_in') else ''
         self.account.avatar.set_image(avatar.image())
         if info and not info.get('expired') and info.get('name'):
             vip = info.get('vip_label') or ('大会员' if info.get('vip') else '非大会员')
-            self.account.set_info(info['name'], f'B站 · {vip}', info['name'])
+            self.account.set_info(info['name'], f'B站 · {vip}{sync_tag}', info['name'])
         elif info and info.get('expired'):
-            self.account.set_info(nick or 'B站登录已失效', '点这里重新扫码登录', nick)
+            self.account.set_info(nick or 'B站登录已失效', f'点这里重新扫码登录{sync_tag}', nick)
         elif info and info.get('offline'):
-            self.account.set_info(nick or 'B站 · 已登录', '连不上 B站，稍后自动重试', nick)
+            self.account.set_info(nick or 'B站 · 已登录', f'连不上 B站，稍后自动重试{sync_tag}', nick)
+        elif sync_st.get('logged_in'):
+            self.account.set_info(nick or sync_st['username'], '拾光云同步已连接 · 设置与更多', nick or sync_st['username'])
         else:
-            self.account.set_info(nick or APP_NAME, '未登录 B站 · 设置与更多', nick)
+            self.account.set_info(nick or APP_NAME, '未登录 · 设置与云同步', nick)
         if hasattr(self, 'bili_chip'):
             logged = info and not info.get('expired')
             self.bili_chip.setText(f'B站 · {info.get("name") or "已登录"}' if logged else 'B站扫码登录')
@@ -1644,6 +1652,16 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, QMainWindow):
         logged = info and not info.get('expired')
         head = m.addAction(f'B站 · {info.get("name") or "已登录"}' if logged else '未登录 B站')
         head.setEnabled(False)
+        m.addSeparator()
+        from . import cloud_sync
+        sync_st = cloud_sync.status()
+        if sync_st.get('logged_in'):
+            m.addAction(icons.icon('cloud', c('brand')), f'立即同步登录态（{sync_st["username"]}）',
+                        lambda: self.sync_run('merge', False))
+            m.addAction(icons.icon('settings', c('text2')), '拾光账号与云同步…', lambda: self._open_settings('sync'))
+        else:
+            m.addAction(icons.icon('cloud', c('brand')), '登录拾光账号（跨端共享登录态）…',
+                        lambda: self._open_settings('sync'))
         m.addSeparator()
         m.addAction(icons.icon('user', c('text2')), '更换头像…' if avatar.exists() else '设置头像…',
                     self._change_avatar)
@@ -1773,6 +1791,7 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, QMainWindow):
                 ('粘贴并解析', 'clipboard', self._paste_and_parse, '解析剪贴板里的链接'),
                 ('打开下载文件夹', 'folder', self._open_dir, ''),
                 ('B站扫码登录', 'tv', self._bili_clicked, '登录后解锁 1080P 高码率 / 4K 等大会员画质'),
+                ('账号与云同步', 'cloud', lambda: self._open_settings('sync'), '电脑与手机端到端加密共享网站与网盘登录态'),
                 ('历史记录', 'clock', lambda: self._go('history'), '')):
             chip = Chip(text, icon, tip=tip, height=34)
             chip.clicked.connect(slot)
@@ -1781,6 +1800,10 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, QMainWindow):
                 self.bili_chip = chip
         chips.addStretch(1)
         hv.addLayout(chips)
+        hv.addSpacing(14)
+        strip = label('支持 B站 · YouTube · X · 抖音 · 小红书 · 视频号 · 百度 / 夸克 / 123 · PikPak · Telegram · BT 种子', 'meta')
+        strip.setAlignment(Qt.AlignCenter)
+        hv.addWidget(strip)
         ev.addWidget(centered(hero, 720, (0, 0, 0, 0)))
         ev.addStretch(13)
         self.parse_stack.addWidget(empty)
@@ -4006,6 +4029,8 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, QMainWindow):
             self._sync_danmaku()
         elif key == 'max_concurrent':
             self.manager._schedule()
+        elif key in ('max_collection_entries', 'max_collection_pages'):
+            collection.set_limits(s.max_collection_entries, s.max_collection_pages)
         elif key == 'hotkey':
             if (s.hotkey or '') != self.hotkey.current:
                 self._apply_hotkey()

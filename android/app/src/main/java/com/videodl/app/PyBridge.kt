@@ -156,8 +156,20 @@ object PyBridge {
 
     fun setCodecPref(pref: String) { module.callAttr("set_codec_pref", pref) }
     fun setShowHdr(on: Boolean) { module.callAttr("set_show_hdr", on) }
-    /** 直链多连接下载：每个文件同时用几条连接（1–32） */
+    /** 直链多连接下载：每个文件同时用几条连接（1–64） */
     fun setConnections(n: Int) { module.callAttr("set_connections", n) }
+    /** 合集 / 收藏夹最多抓取条数（0 = 不限） */
+    fun setCollectionLimit(n: Int) { module.callAttr("set_collection_limit", n) }
+
+    // ---------------------------------------------------------- 拾光账号与端到端加密云同步
+    fun syncStatus(): JSONObject = JSONObject(module.callAttr("sync_status").toString())
+    fun syncRegister(serverUrl: String, username: String, password: String, inviteCode: String, deviceName: String): JSONObject =
+        JSONObject(module.callAttr("sync_register", serverUrl, username, password, inviteCode, deviceName).toString())
+    fun syncLogin(serverUrl: String, username: String, password: String, deviceName: String): JSONObject =
+        JSONObject(module.callAttr("sync_login", serverUrl, username, password, deviceName).toString())
+    fun syncLogout(): JSONObject = JSONObject(module.callAttr("sync_logout").toString())
+    fun syncNow(panAccountsJson: String, tgApiJson: String, prefsJson: String, mode: String = "merge"): JSONObject =
+        JSONObject(module.callAttr("sync_now", panAccountsJson, tgApiJson, prefsJson, mode).toString())
 
     /** 迅雷链接、只有特征码的磁力先还原成普通链接 */
     fun unwrapLinks(text: String): String = module.callAttr("unwrap_links", text).toString()

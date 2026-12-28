@@ -10,6 +10,7 @@ type Settings struct {
 	ConnsPerTask   int    `json:"connsPerTask"`   // 每个任务的连接数
 	SpeedLimitKB   int64  `json:"speedLimitKB"`   // 全局限速（KB/s），0 表示不限速
 	MaxAutoRetries int    `json:"maxAutoRetries"` // 任务失败后自动重试的次数
+	BaiduMultiConn bool   `json:"baiduMultiConn"` // 允许百度网盘非会员使用多连接（实验性，可能增加风控概率）
 	Proxy          string `json:"proxy"`          // 代理地址，如 127.0.0.1:7890；空表示不用（重启后生效）
 	ClipboardWatch bool   `json:"clipboardWatch"` // 复制了网盘分享链接时自动弹出解析窗口
 	CloseAction    string `json:"closeAction"`    // 点关闭按钮时：CloseAsk 询问、CloseToTray 最小化到托盘、CloseQuit 退出
@@ -49,12 +50,12 @@ func (s *Settings) Normalize(def Settings) {
 	if s.DownloadDir == "" {
 		s.DownloadDir = def.DownloadDir
 	}
-	s.MaxConcurrent = clamp(s.MaxConcurrent, 1, 20)
+	s.MaxConcurrent = clamp(s.MaxConcurrent, 1, 30)
 	s.ConnsPerTask = clamp(s.ConnsPerTask, 1, 64)
 	if s.SpeedLimitKB < 0 {
 		s.SpeedLimitKB = 0
 	}
-	s.MaxAutoRetries = clamp(s.MaxAutoRetries, 0, 20)
+	s.MaxAutoRetries = clamp(s.MaxAutoRetries, 0, 50)
 	s.Proxy = strings.TrimSpace(s.Proxy)
 	if s.CloseAction != CloseToTray && s.CloseAction != CloseQuit {
 		s.CloseAction = CloseAsk

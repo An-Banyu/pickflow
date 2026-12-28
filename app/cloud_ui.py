@@ -51,7 +51,8 @@ class CloudMixin:
             return
         try:
             self.cloud_drive = gdrive.Drive(lambda: self.settings.proxy)
-            self.cloud = gdrive.Uploader(self.cloud_drive, on_change=self._cloud_sig.changed.emit)
+            self.cloud = gdrive.Uploader(self.cloud_drive, on_change=self._cloud_sig.changed.emit,
+                                         workers=getattr(self.settings, 'cloud_workers', 4))
         except Exception as e:  # noqa: BLE001 - 云盘出问题不能影响软件本身
             log.warning('谷歌云盘初始化失败: %s', e)
             self.cloud = self.cloud_drive = None

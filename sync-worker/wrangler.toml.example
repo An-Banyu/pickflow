@@ -1,0 +1,11 @@
+name = "pickflow-sync"
+main = "src/index.js"
+compatibility_date = "2025-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pickflow-sync-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# 可选：通过 `wrangler secret put INVITE_CODE` 设置私人邀请码，防止陌生人注册占用额度。
+# 可选：通过 `wrangler secret put SERVER_PEPPER` 设置服务端盐值胡椒。

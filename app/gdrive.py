@@ -555,7 +555,7 @@ class Uploader:
     on_change(job) 在后台线程里调用。
     """
 
-    def __init__(self, drive, on_change=lambda job: None, workers=2):
+    def __init__(self, drive, on_change=lambda job: None, workers=4):
         self.drive = drive
         self.on_change = on_change
         self._lock = threading.Lock()

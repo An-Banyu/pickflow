@@ -40,12 +40,21 @@ def init(files_dir, cache_dir, crypto=None):
         _core_override = False
         _core_override_error[0] = str(e)
     if crypto is not None:
-        # 登录信息（B站、导入的网站 cookies）加密保存：必须在第一次读取之前装上
+        # 登录信息（B站、导入的网站 cookies、云同步会话）加密保存：必须在第一次读取之前装上
         import base64
-        from app import secure_store
+        from app import cloud_sync, secure_store
         secure_store.set_backend(
             lambda data: base64.b64decode(str(crypto.encrypt(base64.b64encode(data).decode('ascii')))),
             lambda blob: base64.b64decode(str(crypto.decrypt(base64.b64encode(blob).decode('ascii')))))
+        cloud_sync.set_crypto_backend(
+            lambda key, iv, plain: base64.b64decode(str(crypto.aesGcmEncrypt(
+                base64.b64encode(key).decode('ascii'),
+                base64.b64encode(iv).decode('ascii'),
+                base64.b64encode(plain).decode('ascii')))),
+            lambda key, iv, ct_tag: base64.b64decode(str(crypto.aesGcmDecrypt(
+                base64.b64encode(key).decode('ascii'),
+                base64.b64encode(iv).decode('ascii'),
+                base64.b64encode(ct_tag).decode('ascii')))))
     from app import core
     from app.history import History
     _core = core
@@ -116,6 +125,7 @@ def _settings():
     from app.config import Settings
     s = Settings()
     s.codec_preference = 'compat'
+    s.max_collection_entries = _collection_limit
     return s
 
 
@@ -131,6 +141,7 @@ _show_hdr = True                     # 列出 HDR / 杜比视界版本
 _codec_pref = 'compat'               # 编码偏好：compat 兼容优先 / quality 体积优先 / best 画质优先 / 指定编码 h264…，和电脑版同名
 _CONTAINER = '_vd_container'         # 写在格式信息里：这条视频流合并成 mp4 还是 webm
 _connections = 8                     # 直链多连接下载：每个文件同时用几条连接（设置里改，和电脑版同一个意思）
+_collection_limit = 1000             # 合集 / 播放列表最多抓取条数（0 = 不限）
 
 
 def set_media_caps(caps):
@@ -156,12 +167,23 @@ def set_show_hdr(on):
 
 
 def set_connections(n):
-    """设置里改了「每个文件的连接数」（1–32）"""
+    """设置里改了「每个文件的连接数」（1–64）"""
     global _connections
     try:
-        _connections = min(max(int(n), 1), 32)
+        _connections = min(max(int(n), 1), 64)
     except (TypeError, ValueError):
         _connections = 8
+
+
+def set_collection_limit(n):
+    """设置里改了「合集 / 收藏夹最多抓取条数」（0 = 不限）"""
+    global _collection_limit
+    from app import collection
+    try:
+        _collection_limit = min(max(int(n), 0), 50000)
+    except (TypeError, ValueError):
+        _collection_limit = 1000
+    collection.set_limits(_collection_limit)
 
 
 def set_codec_pref(pref):
@@ -2078,3 +2100,114 @@ def _net_error(e):
     if any(k in msg for k in ('timed out', 'Timeout', 'URLError', 'getaddrinfo', 'Connection', 'SSL', 'Errno')):
         return '网络连接失败，请检查网络后重试（' + msg[:120] + '）'
     return msg[:300]
+
+
+# ---------------------------------------------------------------- 拾光账号与端到端加密云同步
+def sync_status():
+    from app import cloud_sync
+    return json.dumps(cloud_sync.status(), ensure_ascii=False)
+
+
+def sync_register(server_url, username, password, invite_code='', device_name=''):
+    from app import cloud_sync
+    try:
+        st = cloud_sync.register(server_url, username, password, invite_code=invite_code,
+                                 device_name=device_name, is_android=True)
+        return json.dumps({'ok': True, 'status': st}, ensure_ascii=False)
+    except Exception as e:  # noqa: BLE001
+        return json.dumps({'ok': False, 'error': str(e)}, ensure_ascii=False)
+
+
+def sync_login(server_url, username, password, device_name=''):
+    from app import cloud_sync
+    try:
+        st = cloud_sync.login(server_url, username, password, device_name=device_name, is_android=True)
+        return json.dumps({'ok': True, 'status': st}, ensure_ascii=False)
+    except Exception as e:  # noqa: BLE001
+        return json.dumps({'ok': False, 'error': str(e)}, ensure_ascii=False)
+
+
+def sync_logout():
+    from app import cloud_sync
+    try:
+        st = cloud_sync.logout()
+        return json.dumps({'ok': True, 'status': st}, ensure_ascii=False)
+    except Exception as e:  # noqa: BLE001
+        return json.dumps({'ok': False, 'error': str(e)}, ensure_ascii=False)
+
+
+def sync_now(pan_accounts_json='[]', tg_api_json='{}', prefs_json='{}', mode='merge'):
+    """安卓端端到端加密云同步：由 Kotlin 提前从 PanEngine 读取网盘账号与 TG API 凭证传入，
+    同步后把需要写入本机 PanEngine / 偏好的条目一并返回给 Kotlin 执行落盘，避免跨语言回调死锁。"""
+    from app import cloud_sync
+    try:
+        local_pan = json.loads(pan_accounts_json or '[]')
+        if not isinstance(local_pan, list):
+            local_pan = []
+    except ValueError:
+        local_pan = []
+    try:
+        local_tg = json.loads(tg_api_json or '{}')
+        if not isinstance(local_tg, dict):
+            local_tg = {}
+    except ValueError:
+        local_tg = {}
+    try:
+        local_prefs = json.loads(prefs_json or '{}')
+        if not isinstance(local_prefs, dict):
+            local_prefs = {}
+    except ValueError:
+        local_prefs = {}
+
+    pan_to_import = []
+    tg_to_import = {}
+    prefs_to_import = {}
+
+    def _import_pan(accs, overwrite):
+        pan_to_import.extend(accs)
+        # 同时合并进本次本地快照，确保紧接着 push 时包含云端账号
+        by_p = {a.get('provider'): a for a in local_pan if isinstance(a, dict) and a.get('provider')}
+        for a in accs:
+            p = a.get('provider')
+            if not p:
+                continue
+            cur = by_p.get(p)
+            if overwrite or not cur or float(a.get('updatedAt') or 0) > float(cur.get('updatedAt') or 0):
+                by_p[p] = a
+        local_pan[:] = list(by_p.values())
+        return {'imported': len(accs)}
+
+    def _import_tg(api_id, api_hash, overwrite):
+        cur_id = int(local_tg.get('apiId') or local_tg.get('api_id') or 0)
+        if overwrite or cur_id == 0:
+            tg_to_import['apiId'] = int(api_id)
+            tg_to_import['apiHash'] = str(api_hash)
+            tg_to_import['overwrite'] = bool(overwrite)
+            local_tg['apiId'] = int(api_id)
+            local_tg['apiHash'] = str(api_hash)
+            return {'changed': True}
+        return {'changed': False}
+
+    def _import_prefs(prefs, overwrite):
+        prefs_to_import.update(prefs)
+        local_prefs.update(prefs)
+        return True
+
+    try:
+        res = cloud_sync.sync_now(
+            desktop=False,
+            export_pan=lambda: list(local_pan),
+            import_pan=_import_pan,
+            export_tg=lambda: dict(local_tg),
+            import_tg=_import_tg,
+            export_prefs=lambda: dict(local_prefs),
+            import_prefs=_import_prefs,
+            mode=mode or 'merge',
+        )
+        res['import_pan_accounts'] = pan_to_import
+        res['import_tg_api'] = tg_to_import
+        res['import_prefs'] = prefs_to_import
+        res['status'] = cloud_sync.status()
+        return json.dumps(res, ensure_ascii=False)
+    except Exception as e:  # noqa: BLE001
+        return json.dumps({'ok': False, 'error': str(e)}, ensure_ascii=False)

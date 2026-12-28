@@ -182,6 +182,30 @@ func (m *Manager) Status() Status {
 	return st
 }
 
+// ExportAPIConfig 返回用户自己填写的 api_id / api_hash（用于跨端云同步；不同步 MTProto 会话密钥，避免多端冲突）。
+func (m *Manager) ExportAPIConfig() (int, string) {
+	return m.store.apiCreds()
+}
+
+// ImportAPIConfig 从云同步导入 api_id / api_hash；若本机已有登录且未指定 overwrite，则保留本机配置避免掉线。
+func (m *Manager) ImportAPIConfig(ctx context.Context, id int, hash string, overwrite bool) (bool, error) {
+	hash = strings.TrimSpace(hash)
+	if id <= 0 || len(hash) != 32 || !isHex(hash) {
+		return false, nil
+	}
+	curID, curHash := m.store.apiCreds()
+	if curID == id && curHash == hash {
+		return false, nil
+	}
+	if !overwrite && curID != 0 && m.store.hasSession() {
+		return false, nil
+	}
+	if err := m.SetAPI(ctx, id, hash); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // SetAPI 设置自己申请的 api_id / api_hash（id 为 0 表示改回用内置的）。换了 api_id 要重新登录。
 func (m *Manager) SetAPI(ctx context.Context, id int, hash string) error {
 	hash = strings.TrimSpace(hash)

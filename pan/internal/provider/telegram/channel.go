@@ -23,13 +23,13 @@ import (
 const sessionTTL = 30 * time.Minute
 
 // 一次扫描最多读多少条（防止误点「全部扫描」读几十万条）。
-const maxScanItems = 50000
+const maxScanItems = 200000
 
 // 每页条数（messages.search 一次最多 100 条）。
 const scanPage = 100
 
 // 查「我的 Telegram 对话」时最多读多少个对话。
-const maxDialogs = 3000
+const maxDialogs = 10000
 
 // 对话类型
 const (

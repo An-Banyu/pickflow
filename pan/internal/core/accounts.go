@@ -274,3 +274,30 @@ func (c *Core) Logout(provider string) error {
 	c.setAsked(provider, time.Time{})
 	return c.accounts.Delete(provider)
 }
+
+// ExportAccounts 导出所有已登录网盘的完整凭证（仅限本机客户端端到端加密云同步使用）。
+func (c *Core) ExportAccounts() []account.Account {
+	return c.accounts.List()
+}
+
+// ImportAccounts 批量导入/合并云端同步下来的网盘账号（重新用本机加密后端落盘）。
+// overwrite=false 时仅导入本机缺失或云端 UpdatedAt 更新的账号；返回实际导入的条数。
+func (c *Core) ImportAccounts(list []account.Account, overwrite bool) (int, error) {
+	imported := 0
+	for _, a := range list {
+		if a.Provider == "" || (a.Token == "" && len(a.Cookies) == 0) {
+			continue
+		}
+		if !overwrite {
+			if cur, ok := c.accounts.Get(a.Provider); ok && cur.UpdatedAt >= a.UpdatedAt && (cur.Token != "" || len(cur.Cookies) > 0) {
+				continue
+			}
+		}
+		if err := c.accounts.Put(a); err != nil {
+			return imported, fmt.Errorf("保存 %s 账号失败：%w", share.ProviderName(a.Provider), err)
+		}
+		c.setAsked(a.Provider, time.Time{})
+		imported++
+	}
+	return imported, nil
+}

@@ -148,6 +148,11 @@ class Settings:
     max_concurrent: int = 3
     fragment_threads: int = 8     # 分片格式（HLS / DASH）同时下几片
     connections: int = 8          # 直链格式每个文件同时用几条连接（多连接下载，1 = 不用）
+    max_collection_entries: int = 1000  # 合集 / 播放列表 / 收藏夹最多抓取条数（0 = 不限）
+    max_collection_pages: int = 3000    # B站合集分P展开最多行数（0 = 不限）
+    cloud_workers: int = 4        # 谷歌云盘并发上传数（1~8）
+    sync_url: str = ''            # 拾光云同步服务器地址（留空使用默认官方自建服务）
+    sync_auto: bool = True        # 登录拾光账号后自动在启动和凭证变更时同步
     filename_template: str = 'title_quality'
     codec_preference: str = 'compat'
     proxy: str = ''               # 空 = 跟随系统代理
@@ -230,12 +235,15 @@ class Settings:
             s.core_channel = 'stable'
         if s.theme not in ('system', 'light', 'dark'):
             s.theme = 'system'
-        s.max_concurrent = min(max(int(s.max_concurrent or 3), 1), 10)
+        s.max_concurrent = min(max(int(s.max_concurrent or 3), 1), 20)
         if data.get('fragment_threads') == 4 and not s.extra.get('frag8'):
             s.fragment_threads = 8      # 2.7.1 及以前默认 4：没改过的跟着新的默认走（服务器远、延迟高时快一倍多）
         s.extra['frag8'] = True         # 以后用户自己改成 4 的不再动
-        s.fragment_threads = min(max(int(s.fragment_threads or 8), 1), 16)
-        s.connections = min(max(int(s.connections or 8), 1), 32)
+        s.fragment_threads = min(max(int(s.fragment_threads or 8), 1), 32)
+        s.connections = min(max(int(s.connections or 8), 1), 64)
+        s.max_collection_entries = min(max(int(s.max_collection_entries if s.max_collection_entries is not None else 1000), 0), 50000)
+        s.max_collection_pages = min(max(int(s.max_collection_pages if s.max_collection_pages is not None else 3000), 0), 100000)
+        s.cloud_workers = min(max(int(s.cloud_workers or 4), 1), 8)
         return s
 
     def save(self):

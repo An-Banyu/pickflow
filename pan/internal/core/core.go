@@ -180,6 +180,7 @@ func New(opts Options) (*Core, error) {
 	q.Register(share.Mega, mega.NewResolver(api))
 	q.Register(share.Pan123, pan123.NewResolver(api, accounts))
 	bd, qk := baidu.NewResolver(api, accounts), quark.NewResolver(api, accounts)
+	bd.SetAllowMultiConn(func() bool { return q.Settings().BaiduMultiConn })
 	q.Register(share.Baidu, bd)
 	q.Register(share.Quark, qk)
 	q.Register(share.PikPak, pk.Resolver())

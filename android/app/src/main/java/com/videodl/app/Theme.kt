@@ -31,58 +31,55 @@ data class Palette(
     val bg: Color, val sidebar: Color, val surface: Color, val subtle: Color, val chip: Color,
     val hover: Color, val selected: Color, val border: Color, val borderStrong: Color,
     val text: Color, val text2: Color, val text3: Color, val text4: Color,
-    val brand: Color, val accent: Color, val accentOff: Color, val onAccent: Color, val tintAccent: Color,
+    val brand: Color, val brand2: Color, val accent: Color, val accentOff: Color, val onAccent: Color, val tintAccent: Color,
     val primary: Color, val onPrimary: Color, val primaryOff: Color,
     val ok: Color, val tintOk: Color, val err: Color, val tintErr: Color, val warn: Color, val info: Color, val tintInfo: Color,
     val track: Color, val tooltip: Color, val onTooltip: Color, val scrim: Color,
 )
 
-// 颜色参照 Claude 官方应用的新版（v2）配色，和电脑版 app/theme.py 一致：
-// 浅色是偏中性的暖白；深色背景用纯黑（官方是 #151515，按用户要求改纯黑，OLED 屏上不发光），卡片、输入框用官方深灰分层。
+// 拾光下载（PickFlow）专属「拾光曜蓝 / Luminous Sapphire」配色体系，与电脑版 app/theme.py 完全同步。
 val LightPalette = Palette(
     dark = false,
-    bg = Color(0xFFF9F9F7), sidebar = Color(0xFFF3F3F0), surface = Color.White, subtle = Color(0xFFF0EFEC),
-    chip = Color(0xFFF6F6F4), hover = Color(0x0D1E1E1D), selected = Color(0xFFE7E6E1),
-    border = Color(0x1C1E1E1D), borderStrong = Color(0x331E1E1D),
-    text = Color(0xFF131313), text2 = Color(0xFF383835), text3 = Color(0xFF7B7974), text4 = Color(0xFFA5A49A),
-    brand = Color(0xFF1D7AFC), accent = Color(0xFF0F5CD6), accentOff = Color(0xFFA9CBFB), onAccent = Color.White,
-    tintAccent = Color(0x211D7AFC),
-    primary = Color(0xFF131313), onPrimary = Color(0xFFF9F9F7), primaryOff = Color(0xFFD2D1C7),
-    ok = Color(0xFF3F7A2E), tintOk = Color(0x244F8A3A), err = Color(0xFFC0392F), tintErr = Color(0x1CD03B3B),
-    warn = Color(0xFF9A6A12), info = Color(0xFF256ABF), tintInfo = Color(0x1F2370CD),
-    track = Color(0xFFE7E6E1), tooltip = Color(0xFF131313), onTooltip = Color(0xFFF9F9F7), scrim = Color(0x52131313),
+    bg = Color(0xFFF6F8FC), sidebar = Color(0xFFEEF2F9), surface = Color.White, subtle = Color(0xFFEEF2F8),
+    chip = Color(0xFFF2F5FB), hover = Color(0x0D0F172A), selected = Color(0xFFE2EBFA),
+    border = Color(0x170F1C38), borderStrong = Color(0x2B0F1C38),
+    text = Color(0xFF0F172A), text2 = Color(0xFF334155), text3 = Color(0xFF64748B), text4 = Color(0xFF94A3B8),
+    brand = Color(0xFF1D6FF2), brand2 = Color(0xFF0EA5E9), accent = Color(0xFF145EE0), accentOff = Color(0xFFA9CBFB), onAccent = Color.White,
+    tintAccent = Color(0x1F1D6FF2),
+    primary = Color(0xFF0F172A), onPrimary = Color(0xFFF8FAFC), primaryOff = Color(0xFFCBD5E1),
+    ok = Color(0xFF16803C), tintOk = Color(0x2116A34A), err = Color(0xFFDC2626), tintErr = Color(0x1CDC2626),
+    warn = Color(0xFFB45309), info = Color(0xFF0284C7), tintInfo = Color(0x1F0284C7),
+    track = Color(0xFFE2E8F0), tooltip = Color(0xFF0F172A), onTooltip = Color(0xFFF8FAFC), scrim = Color(0x5C0F172A),
 )
 
-// 深色：从官方 App 截图取色——页面 #191919，侧边栏 #1f1f1f，卡片 / 弹窗 #1f1f1f，选中 #404040
+// 深色（曜石深海蓝黑）
 val DarkPalette = Palette(
     dark = true,
-    bg = Color(0xFF191919), sidebar = Color(0xFF1F1F1F), surface = Color(0xFF1F1F1F), subtle = Color(0xFF242424),
-    chip = Color(0xFF1F1F1F), hover = Color(0x0FFFFFFF), selected = Color(0xFF404040),
-    border = Color(0x1AFFFFFF), borderStrong = Color(0x2BFFFFFF),
-    text = Color(0xFFF9F9F7), text2 = Color(0xFFC3C2B7), text3 = Color(0xFF97958D), text4 = Color(0xFF6D6B67),
-    brand = Color(0xFF4DA3FF), accent = Color(0xFF2E86F5), accentOff = Color(0xFF253C5E), onAccent = Color.White,
-    tintAccent = Color(0x2E4DA3FF),
-    primary = Color(0xFFF9F9F7), onPrimary = Color(0xFF131313), primaryOff = Color(0xFF454442),
-    ok = Color(0xFF8CC26A), tintOk = Color(0x474F8A3A), err = Color(0xFFEB6263), tintErr = Color(0x3DD03B3B),
-    warn = Color(0xFFDCAA4F), info = Color(0xFF5598E7), tintInfo = Color(0x3D2370CD),
-    track = Color(0xFF2C2C2C), tooltip = Color(0xFFF9F9F7), onTooltip = Color(0xFF131313), scrim = Color(0x8C000000),
+    bg = Color(0xFF0D1118), sidebar = Color(0xFF121822), surface = Color(0xFF161D29), subtle = Color(0xFF1A2230),
+    chip = Color(0xFF18202E), hover = Color(0x0FE2EFFF), selected = Color(0xFF203048),
+    border = Color(0x1ACBDCF7), borderStrong = Color(0x2ECBDCF7),
+    text = Color(0xFFF1F5F9), text2 = Color(0xFFCBD5E1), text3 = Color(0xFF8EA0B8), text4 = Color(0xFF5D6E85),
+    brand = Color(0xFF38BDF8), brand2 = Color(0xFF2563EB), accent = Color(0xFF2563EB), accentOff = Color(0xFF1E3554), onAccent = Color.White,
+    tintAccent = Color(0x2938BDF8),
+    primary = Color(0xFFF1F5F9), onPrimary = Color(0xFF0F172A), primaryOff = Color(0xFF334155),
+    ok = Color(0xFF4ADE80), tintOk = Color(0x3322C55E), err = Color(0xFFF87171), tintErr = Color(0x33EF4444),
+    warn = Color(0xFFFBBF24), info = Color(0xFF38BDF8), tintInfo = Color(0x2E38BDF8),
+    track = Color(0xFF222D3F), tooltip = Color(0xFFF1F5F9), onTooltip = Color(0xFF0F172A), scrim = Color(0x9E000000),
 )
 
-// 纯黑（OLED）：背景纯黑，并针对纯黑的毛病做了处理（和电脑版 app/theme.py 的 OLED 一致）：
-// 文字用暖白 #E2E1DC 而不是纯白（减轻晕光）；卡片从 #121212 起步、滚动的内容都在卡片上（减轻 OLED 拖影）；
-// 靠逐级变亮的深灰和细边框分层（黑色上看不见阴影）；状态色降低饱和度（避免在纯黑上发颤）；白色大按钮调暗一档。
+// 纯黑（OLED）
 val OledPalette = Palette(
     dark = true,
-    bg = Color(0xFF000000), sidebar = Color(0xFF000000), surface = Color(0xFF121212), subtle = Color(0xFF161616),
-    chip = Color(0xFF121212), hover = Color(0x0FFFFFFF), selected = Color(0xFF1E1E1E),
-    border = Color(0x1FFFFFFF), borderStrong = Color(0x33FFFFFF),
-    text = Color(0xFFE2E1DC), text2 = Color(0xFFB5B3AB), text3 = Color(0xFF8E8C85), text4 = Color(0xFF64625D),
-    brand = Color(0xFF5BA8FF), accent = Color(0xFF3B8EF5), accentOff = Color(0xFF223652), onAccent = Color(0xFFF4F3EF),
-    tintAccent = Color(0x295BA8FF),
-    primary = Color(0xFFD9D8D2), onPrimary = Color(0xFF121212), primaryOff = Color(0xFF3A3936),
-    ok = Color(0xFF93B885), tintOk = Color(0x384F8A3A), err = Color(0xFFE07A72), tintErr = Color(0x33D03B3B),
-    warn = Color(0xFFD6AD62), info = Color(0xFF86AEE0), tintInfo = Color(0x332370CD),
-    track = Color(0xFF242424), tooltip = Color(0xFFE2E1DC), onTooltip = Color(0xFF121212), scrim = Color(0xB8000000),
+    bg = Color(0xFF000000), sidebar = Color(0xFF000000), surface = Color(0xFF0F141E), subtle = Color(0xFF121824),
+    chip = Color(0xFF101622), hover = Color(0x0FE2EFFF), selected = Color(0xFF1A273B),
+    border = Color(0x1FCBDCF7), borderStrong = Color(0x33CBDCF7),
+    text = Color(0xFFE2E8F0), text2 = Color(0xFFB6C2D2), text3 = Color(0xFF8393A8), text4 = Color(0xFF58667A),
+    brand = Color(0xFF38BDF8), brand2 = Color(0xFF3B82F6), accent = Color(0xFF2563EB), accentOff = Color(0xFF1B2F4D), onAccent = Color(0xFFF8FAFC),
+    tintAccent = Color(0x2638BDF8),
+    primary = Color(0xFFDBE4F0), onPrimary = Color(0xFF0B1018), primaryOff = Color(0xFF2A3545),
+    ok = Color(0xFF6EE7B7), tintOk = Color(0x2E10B981), err = Color(0xFFF87171), tintErr = Color(0x2EEF4444),
+    warn = Color(0xFFFCD34D), info = Color(0xFF7DD3FC), tintInfo = Color(0x2938BDF8),
+    track = Color(0xFF1C2536), tooltip = Color(0xFFE2E8F0), onTooltip = Color(0xFF0B1018), scrim = Color(0xBD000000),
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }

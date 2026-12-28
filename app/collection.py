@@ -11,8 +11,20 @@ import urllib.parse
 
 from . import bilibili
 
-MAX_ENTRIES = 1000
-MAX_PAGES = 3000        # B站 合集里每集的分P都展开时，最多列这么多行
+MAX_ENTRIES = 1000      # 0 表示不限制（可通过 set_limits 动态调整）
+MAX_PAGES = 3000        # B站 合集里每集的分P都展开时，最多列这么多行（0 表示不限制）
+
+
+def set_limits(max_entries=1000, max_pages=None):
+    """按用户设置动态调整合集 / 播放列表抓取上限；0 表示不限。"""
+    global MAX_ENTRIES, MAX_PAGES
+    MAX_ENTRIES = max(0, int(max_entries or 0))
+    if max_pages is not None:
+        MAX_PAGES = max(0, int(max_pages or 0))
+    elif MAX_ENTRIES == 0:
+        MAX_PAGES = 0
+    else:
+        MAX_PAGES = max(3000, MAX_ENTRIES * 3)
 
 
 def probe(info, url, flat_extract):
@@ -50,7 +62,9 @@ def _bilibili(info, url):
     if len(pages) > 1:
         entries = [{'url': f'https://www.bilibili.com/video/{bvid}/?p={pg["page"]}', 'id': f'{bvid}_p{pg["page"]}',
                     'title': f'P{pg["page"]}  {pg.get("part") or ""}'.strip(), 'duration': pg.get('duration')}
-                   for pg in pages][:MAX_ENTRIES]
+                   for pg in pages]
+        if MAX_ENTRIES > 0:
+            entries = entries[:MAX_ENTRIES]
         cur = next((i for i, pg in enumerate(pages) if str(pg.get('page')) == p), 0)
         return {'kind': '分P', 'title': data.get('title') or '', 'current': cur, 'entries': entries}
     return None
@@ -83,9 +97,9 @@ def _season_entries(eps):
         else:
             entries.append({'url': f'https://www.bilibili.com/video/{e["bvid"]}/', 'id': e['bvid'], 'title': title,
                             'duration': (e.get('arc') or {}).get('duration'), 'no': no})
-        if len(entries) >= MAX_PAGES:
+        if MAX_PAGES > 0 and len(entries) >= MAX_PAGES:
             break
-    return entries[:MAX_PAGES]
+    return entries[:MAX_PAGES] if MAX_PAGES > 0 else entries
 
 
 def _douyin(info):
@@ -180,7 +194,7 @@ def from_playlist(pl, kind=None):
                         'duration': e.get('duration')})
         if e.get('episode_number'):
             entries[-1]['no'] = e['episode_number']
-        if len(entries) >= MAX_ENTRIES:
+        if MAX_ENTRIES > 0 and len(entries) >= MAX_ENTRIES:
             break
     if len(entries) < 1:
         return None

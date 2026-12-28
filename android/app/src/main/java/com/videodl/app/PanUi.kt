@@ -718,7 +718,7 @@ fun PanAccountRows(vm: MainViewModel) {
 }
 
 @Composable
-private fun Stepper(value: Int, range: IntRange, onChange: (Int) -> Unit) {
+internal fun Stepper(value: Int, range: IntRange, onChange: (Int) -> Unit) {
     Row(Modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, P.borderStrong, RoundedCornerShape(12.dp)),
         verticalAlignment = Alignment.CenterVertically) {
         RoundIcon(LineIcons.ChevronLeft, { if (value > range.first) onChange(value - 1) },
@@ -732,11 +732,14 @@ private fun Stepper(value: Int, range: IntRange, onChange: (Int) -> Unit) {
 @Composable
 fun PanSettingRows(vm: MainViewModel) {
     val st = PanEngine.settings
-    SettingsRow(LineIcons.Download, "同时下载几个文件", "一批网盘文件里，同时下载的个数") {
-        Stepper(st.optInt("maxConcurrent", 3), 1..10) { vm.pan.changeSetting("maxConcurrent", it) }
+    SettingsRow(LineIcons.Download, "同时下载几个文件", "一批网盘文件里，同时下载的个数（最高 30）") {
+        Stepper(st.optInt("maxConcurrent", 3), 1..30) { vm.pan.changeSetting("maxConcurrent", it) }
     }
-    SettingsRow(LineIcons.Link, "每个文件的连接数", "越多一般越快；百度网盘非会员会自动只用 1 条，防止被限速") {
-        Stepper(st.optInt("connsPerTask", 8), 1..16) { vm.pan.changeSetting("connsPerTask", it) }
+    SettingsRow(LineIcons.Link, "每个文件的连接数", "越多一般越快（最高 64）") {
+        Stepper(st.optInt("connsPerTask", 8), 1..64) { vm.pan.changeSetting("connsPerTask", it) }
+    }
+    SettingsRow(LineIcons.Globe, "百度非会员允许并发连接（实验性）", "默认对百度非会员锁定单连接以防风控；打开后按上面的连接数并发下载") {
+        Switch(st.optBoolean("baiduMultiConn", false), { vm.pan.changeSetting("baiduMultiConn", it) })
     }
     var open by remember { mutableStateOf(false) }
     val limits = listOf(0, 1024, 2048, 5120, 10240, 20480)

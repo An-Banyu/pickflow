@@ -375,11 +375,15 @@ private fun Drawer(vm: MainViewModel, page: String, onNavigate: (String) -> Unit
 private fun DrawerItem(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, selected: Boolean,
                        badge: String = "", trailing: String = "", onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (selected) P.selected else Color.Transparent)
-        .combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 10.dp, vertical = 13.dp),
+        .combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(start = 6.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        LIcon(icon, P.text, 22.dp)
-        Spacer(Modifier.width(16.dp))
-        Text(text, fontSize = 17.sp, color = P.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Box(Modifier.width(3.dp).height(20.dp).clip(CircleShape)
+            .background(if (selected) P.brand else Color.Transparent))
+        Spacer(Modifier.width(9.dp))
+        LIcon(icon, if (selected) P.brand else P.text, 22.dp)
+        Spacer(Modifier.width(14.dp))
+        Text(text, fontSize = 17.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = P.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (badge.isNotEmpty()) Text(badge, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(CircleShape).background(P.brand).padding(horizontal = 8.dp, vertical = 1.dp))
         else if (trailing.isNotEmpty()) Text(trailing, color = P.text4, fontSize = 14.sp)
@@ -482,15 +486,25 @@ private fun HomeScreen(vm: MainViewModel, focus: FocusRequester, openDrawer: () 
 private fun EmptyHome(vm: MainViewModel) {
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp), verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Spark(46.dp, busy = !vm.ready)       // 首次启动准备解析引擎时，星芒在「思考」
+        Box(contentAlignment = Alignment.Center) {
+            Box(Modifier.size(88.dp).clip(CircleShape).background(P.tintAccent))
+            Spark(50.dp, busy = !vm.ready)       // 首次启动准备解析引擎时，棱镜轻柔呼吸
+        }
         Spacer(Modifier.height(18.dp))
         Text(vm.greeting, fontFamily = Serif, fontSize = 30.sp, lineHeight = 40.sp, color = P.text, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(10.dp))
+        Text("支持 B站 · YouTube · X · 抖音 · 小红书 · 百度 / 夸克 / 123 · PikPak · Telegram · BT",
+            fontSize = 12.sp, color = P.text3, lineHeight = 18.sp, textAlign = TextAlign.Center)
+        if (vm.sync.loggedIn) {
+            Spacer(Modifier.height(12.dp))
+            Tag("拾光云同步已连接 · ${vm.sync.username}", P.tintAccent, P.accent)
+        }
         val n = vm.items.size + vm.pan.shares.size + vm.tg.shares.size
         if (vm.fresh && n > 0) {
             Spacer(Modifier.height(22.dp))
             OutlineButton("回到刚才的 $n 个解析结果", icon = LineIcons.List) { vm.backToResults() }
         }
-        Spacer(Modifier.height(60.dp))
+        Spacer(Modifier.height(54.dp))
     }
 }
 
@@ -664,9 +678,19 @@ private fun DownloadOptionRows(vm: MainViewModel) {
                 else "关：只列出普通版本。如果视频只有 HDR 版本，会提示到这里打开", subtitleIsTip = true) {
         Switch(vm.showHdr, { vm.toggleShowHdr(it) })
     }
+    SettingsRow(LineIcons.Download, "同时下载的视频数", "多个视频同时下载（1~10 个）；流量或网速一般时 2~3 个最稳",
+        subtitleIsTip = true) {
+        Stepper(vm.maxConcurrent, 1..10) { vm.chooseMaxConcurrent(it) }
+    }
     SettingsRow(LineIcons.Link, "每个文件的连接数", "下载视频时同时用几条连接分段下载：越多一般越快；网络差或经常失败时调小",
         subtitleIsTip = true) {
-        Choice(listOf(1 to "1", 4 to "4", 8 to "8", 16 to "16"), vm.connections) { vm.chooseConnections(it) }
+        Choice(listOf(1 to "1", 4 to "4", 8 to "8", 16 to "16", 32 to "32"), vm.connections) { vm.chooseConnections(it) }
+    }
+    SettingsRow(LineIcons.Folder, "合集 / 收藏夹最多抓取条数", "单个合集、播放列表或收藏夹单次最多抓取多少个视频，「不限」即完整读取",
+        subtitleIsTip = true) {
+        Choice(listOf(1000 to "1000", 3000 to "3000", 5000 to "5000", 0 to "不限"), vm.maxCollectionEntries) {
+            vm.chooseMaxCollectionEntries(it)
+        }
     }
     SettingsRow(LineIcons.Subtitles, "同时下载字幕", "视频有中文或原语言字幕时一起下载，存在「字幕」文件夹里", subtitleIsTip = true) {
         Switch(vm.wantSubs, { vm.toggleSubs(it) })
@@ -1678,8 +1702,9 @@ private fun SettingsScreen(vm: MainViewModel, chooseAvatar: () -> Unit, back: ()
     var section by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(enabled = section != null) { section = null }
     val sections = listOf(
+        Triple("sync", "拾光账号与云同步", LineIcons.CloudUp) to if (vm.sync.loggedIn) "已登录 ${vm.sync.username} · 电脑与手机端到端加密共享登录态" else "登录同一个拾光账号，与电脑版安全共享网站与网盘登录态",
         Triple("personal", "个人与外观", LineIcons.User) to "头像、称呼、浅色 / 深色、字号与字体",
-        Triple("download", "下载", LineIcons.Download) to "清晰度偏好、HDR、字幕、封面、弹幕版",
+        Triple("download", "下载", LineIcons.Download) to "并发数、合集上限、清晰度偏好、HDR、字幕、封面、弹幕版",
         Triple("pan", "网盘与 Telegram", LineIcons.Folder) to "百度、夸克、123 云盘、PikPak 和 Telegram 账号，网盘下载速度",
         Triple("cloud", "谷歌云盘", LineIcons.CloudUp) to "把下载的文件备份到谷歌云盘",
         Triple("background", "后台与网站登录", LineIcons.Globe) to "锁屏后继续下载、用移动数据时、导入网站登录信息",
@@ -1737,6 +1762,7 @@ private fun SettingsScreen(vm: MainViewModel, chooseAvatar: () -> Unit, back: ()
                 "基于开源项目 MoyerZhang-Claude/link-downloader（GPL-3.0）改造并完成安全加固。",
                 fontSize = 12.sp, color = P.text3, lineHeight = 18.sp, modifier = Modifier.padding(horizontal = 6.dp))
             }
+            if (section == "sync") SettingsGroup { SyncRows(vm) }
             if (section == "personal") {
             SettingsGroup("个人") {
                 Box {

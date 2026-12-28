@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -53,49 +54,55 @@ val P: Palette @Composable get() = LocalPalette.current
 
 // ================================================================ 拾光折纸标志
 
-/** 应用标志（极简折纸下载标，和图标同一图形）。busy 时折纸箭羽上下柔和呼吸。 */
+/** 应用标志（拾光晶透棱镜下载标，与新版图标同源）。busy 时箭体柔和呼吸律动。 */
 @Composable
 fun Spark(size: Dp, busy: Boolean = false, color: Color = P.brand, modifier: Modifier = Modifier) {
     var t by remember { mutableFloatStateOf(-1f) }
+    val c2 = if (color == P.brand) P.brand2 else color
+    val dark = P.dark
     LaunchedEffect(busy) {
         if (!busy) { t = -1f; return@LaunchedEffect }
         val start = withFrameNanos { it }
         while (true) withFrameNanos { t = (it - start) / 1e9f }
     }
-    Canvas(modifier.size(size)) { drawSpark(color, if (busy) t.coerceAtLeast(0f) else null) }
+    Canvas(modifier.size(size)) { drawSpark(color, c2, dark, if (busy) t.coerceAtLeast(0f) else null) }
 }
 
-private fun DrawScope.drawSpark(color: Color, t: Float?) {
+private fun DrawScope.drawSpark(c1: Color, c2: Color, dark: Boolean, t: Float?) {
     val s = minOf(this.size.width, this.size.height)
     val T = s / 0.78f
     translate(this.size.width / 2f - 0.50f * T, this.size.height / 2f - 0.50f * T) {
         val cx = 0.50f * T
-        val period = 1.3f
-        val dy1 = if (t == null) 0f else 0.045f * T * (0.5f - 0.5f * cos(t * 2f * PI.toFloat() / period))
-        val dy2 = if (t == null) 0f else 0.032f * T * (0.5f - 0.5f * cos(t * 2f * PI.toFloat() / period - 0.7f))
+        val period = 1.35f
+        val dy = if (t == null) 0f else 0.048f * T * (0.5f - 0.5f * cos(t * 2f * PI.toFloat() / period))
 
-        fun pt(dx: Float, y: Float, dy: Float = 0f) = Offset(cx + dx * T, y * T + dy)
+        fun pt(dx: Float, y: Float, off: Float = 0f) = Offset(cx + dx * T, y * T + off)
 
-        val stem = roundedPoly(
-            listOf(
-                pt(-0.088f, 0.182f, dy1), pt(0f, 0.226f, dy1), pt(0.088f, 0.182f, dy1),
-                pt(0.070f, 0.396f, dy1), pt(0f, 0.494f, dy1), pt(-0.070f, 0.396f, dy1),
-            ),
-            0.012f * T,
+        val brush = Brush.linearGradient(
+            colors = listOf(c1, c2),
+            start = Offset(0.18f * T, 0.15f * T),
+            end = Offset(0.82f * T, 0.85f * T),
         )
-        drawPath(stem, color)
-
-        val wings = roundedPoly(
+        val arrow = roundedPoly(
             listOf(
-                pt(-0.276f, 0.368f, dy2), pt(-0.202f, 0.312f, dy2), pt(0f, 0.548f, dy2),
-                pt(0.202f, 0.312f, dy2), pt(0.276f, 0.368f, dy2), pt(0f, 0.688f, dy2),
+                pt(-0.105f, 0.165f, dy), pt(0.105f, 0.165f, dy), pt(0.105f, 0.455f, dy),
+                pt(0.265f, 0.455f, dy), pt(0f, 0.705f, dy), pt(-0.265f, 0.455f, dy), pt(-0.105f, 0.455f, dy),
+            ),
+            0.018f * T,
+        )
+        drawPath(arrow, brush)
+
+        val facet = roundedPoly(
+            listOf(
+                pt(-0.105f, 0.165f, dy), pt(0f, 0.215f, dy), pt(0f, 0.705f, dy),
+                pt(-0.265f, 0.455f, dy), pt(-0.105f, 0.455f, dy),
             ),
             0.014f * T,
         )
-        drawPath(wings, color.copy(alpha = color.alpha * 0.85f))
+        drawPath(facet, Color.White.copy(alpha = if (dark) 0.22f else 0.28f))
 
-        val th = 0.066f * T
-        drawRoundRect(color, Offset(cx - 0.264f * T, 0.752f * T), Size(0.528f * T, th), CornerRadius(th / 2f))
+        val th = 0.068f * T
+        drawRoundRect(brush, Offset(cx - 0.275f * T, 0.775f * T), Size(0.550f * T, th), CornerRadius(th / 2f))
     }
 }
 
@@ -200,14 +207,17 @@ fun RoundIcon(icon: ImageVector, onClick: () -> Unit, style: String = "ghost", s
         "accent" -> P.onAccent
         else -> if (enabled) P.text2 else P.text4
     }
-    Box(modifier.size(size).clip(CircleShape).background(bg)
+    val accentGrad = style == "accent" && enabled
+    val accentBrush = Brush.linearGradient(listOf(P.accent, P.brand2))
+    Box(modifier.size(size).clip(CircleShape)
+        .then(if (accentGrad) Modifier.background(accentBrush) else Modifier.background(bg))
         .then(if (style == "outline") Modifier.border(1.dp, P.borderStrong, CircleShape) else Modifier)
         .clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         LIcon(icon, fg, iconSize)
     }
 }
 
-/** 细进度条（圆头），indeterminate 时一段亮条来回流动 */
+/** 细进度条（圆头），活跃下载态采用极光蓝渐变填充，indeterminate 时亮条平滑流动 */
 @Composable
 fun ProgressLine(progress: Float, color: Color, modifier: Modifier = Modifier, indeterminate: Boolean = false, height: Dp = 5.dp) {
     var t by remember { mutableFloatStateOf(0f) }
@@ -217,11 +227,19 @@ fun ProgressLine(progress: Float, color: Color, modifier: Modifier = Modifier, i
         while (true) withFrameNanos { t = ((it - start) / 1e9f % 1.6f) / 1.6f }
     }
     val track = P.track
+    val useGrad = color == P.brand || color == P.accent
+    val gradColors = listOf(P.brand, P.brand2)
     Canvas(modifier.fillMaxWidth().height(height)) {
         val r = CornerRadius(this.size.height / 2)
         drawRoundRect(track, cornerRadius = r)
-        if (progress > 0f) drawRoundRect(color, size = Size(maxOf(this.size.height, this.size.width * progress.coerceIn(0f, 1f)),
-            this.size.height), cornerRadius = r)
+        if (progress > 0f) {
+            val w = maxOf(this.size.height, this.size.width * progress.coerceIn(0f, 1f))
+            if (useGrad) {
+                drawRoundRect(Brush.horizontalGradient(gradColors, endX = w), size = Size(w, this.size.height), cornerRadius = r)
+            } else {
+                drawRoundRect(color, size = Size(w, this.size.height), cornerRadius = r)
+            }
+        }
         if (indeterminate) {
             val seg = this.size.width * 0.28f
             val x = -seg + (this.size.width + seg) * t

@@ -21,10 +21,10 @@ import threading
 import time
 import urllib.parse
 
-from . import bilibili
+from . import bilibili, collection
 
 API = 'https://api.bilibili.com'
-MAX_ENTRIES = 1000          # 一个列表最多取多少个（和其它选集一样）
+MAX_ENTRIES = 1000          # 兼容旧引用；实际默认读取 collection.MAX_ENTRIES（0 表示不限）
 
 _MIXIN_TAB = [46, 47, 18, 2, 53, 8, 23, 32, 15, 50, 10, 31, 58, 3, 45, 35, 27, 43, 5, 49, 33, 9, 42, 19, 29, 28, 14,
               39, 12, 38, 41, 13, 37, 48, 7, 16, 24, 55, 40, 61, 26, 17, 0, 1, 60, 51, 30, 4, 22, 25, 54, 21, 56, 59, 6,
@@ -251,9 +251,12 @@ def my_sources(s=None):
     return name, sources
 
 
-def load(source, s=None, should_stop=None, limit=MAX_ENTRIES):
+def load(source, s=None, should_stop=None, limit=None):
     """读出一个来源里的视频。返回 [{'url', 'id', 'title', 'duration', 'invalid'?}]"""
     s = s or _session()
+    if limit is None:
+        limit = collection.MAX_ENTRIES
+    eff_limit = int(limit) if limit and int(limit) > 0 else 10**9
     kind = source.get('kind')
     out = []
 
@@ -264,7 +267,7 @@ def load(source, s=None, should_stop=None, limit=MAX_ENTRIES):
         mid = source['mid']
         pn = 1
         try:
-            while len(out) < limit and not stop():
+            while len(out) < eff_limit and not stop():
                 d = _get(s, '/x/space/wbi/arc/search', {'mid': mid, 'ps': 50, 'pn': pn, 'order': 'pubdate',
                                                         'platform': 'web', **_DM}, sign=True)
                 vlist = (d.get('list') or {}).get('vlist') or []
@@ -280,7 +283,7 @@ def load(source, s=None, should_stop=None, limit=MAX_ENTRIES):
                 raise
             # 投稿接口被风控：换一个不要签名的接口（列出全部稿件，包括直播回放）
             pn = 1
-            while len(out) < limit and not stop():
+            while len(out) < eff_limit and not stop():
                 d = _get(s, '/x/series/recArchivesByKeywords', {'mid': mid, 'keywords': '', 'ps': 100, 'pn': pn})
                 arcs = d.get('archives') or []
                 out += [_video_entry(a['bvid'], a.get('title'), a.get('duration')) for a in arcs if a.get('bvid')]
@@ -289,7 +292,7 @@ def load(source, s=None, should_stop=None, limit=MAX_ENTRIES):
                 pn += 1
     elif kind == '合集':
         pn = 1
-        while len(out) < limit and not stop():
+        while len(out) < eff_limit and not stop():
             d = _get(s, '/x/polymer/web-space/seasons_archives_list',
                      {'mid': source.get('mid') or 0, 'season_id': source['sid'], 'page_num': pn, 'page_size': 100,
                       'sort_reverse': 'false'})
@@ -301,7 +304,7 @@ def load(source, s=None, should_stop=None, limit=MAX_ENTRIES):
             pn += 1
     elif kind == '系列':
         pn = 1
-        while len(out) < limit and not stop():
+        while len(out) < eff_limit and not stop():
             d = _get(s, '/x/series/archives', {'mid': source['mid'], 'series_id': source['sid'], 'pn': pn, 'ps': 100,
                                                'sort': 'desc'})
             arcs = d.get('archives') or []
@@ -312,7 +315,7 @@ def load(source, s=None, should_stop=None, limit=MAX_ENTRIES):
             pn += 1
     elif kind == '收藏夹':
         pn = 1
-        while len(out) < limit and not stop():
+        while len(out) < eff_limit and not stop():
             d = _get(s, '/x/v3/fav/resource/list', {'media_id': source['fid'], 'pn': pn, 'ps': 20, 'platform': 'web'})
             if pn == 1 and d.get('info'):
                 source.setdefault('title', (d['info'] or {}).get('title') or '')
@@ -329,7 +332,7 @@ def load(source, s=None, should_stop=None, limit=MAX_ENTRIES):
         out = [_video_entry(v['bvid'], v.get('title'), v.get('duration')) for v in d.get('list') or [] if v.get('bvid')]
     else:
         raise ListError(f'不认识的列表：{kind}')
-    return out[:limit]
+    return out[:eff_limit]
 
 
 def _fav_info(s, fid):

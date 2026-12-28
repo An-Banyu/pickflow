@@ -52,4 +52,24 @@ object SecureStore {
         c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, blob, 0, IV_LEN))
         return Base64.encodeToString(c.doFinal(blob, IV_LEN, blob.size - IV_LEN), Base64.NO_WRAP)
     }
+
+    /** 云同步 E2EE 专用：使用外部派生的 256-bit AES 密钥执行标准 AES-256-GCM 加密（输出密文+16字节Tag，与桌面端完全兼容）。 */
+    fun aesGcmEncrypt(keyB64: String, ivB64: String, plainB64: String): String {
+        val keyBytes = Base64.decode(keyB64, Base64.NO_WRAP)
+        val ivBytes = Base64.decode(ivB64, Base64.NO_WRAP)
+        val plain = Base64.decode(plainB64, Base64.NO_WRAP)
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, javax.crypto.spec.SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(128, ivBytes))
+        return Base64.encodeToString(c.doFinal(plain), Base64.NO_WRAP)
+    }
+
+    /** 云同步 E2EE 专用：使用外部派生的 256-bit AES 密钥执行标准 AES-256-GCM 解密并验签。 */
+    fun aesGcmDecrypt(keyB64: String, ivB64: String, ctTagB64: String): String {
+        val keyBytes = Base64.decode(keyB64, Base64.NO_WRAP)
+        val ivBytes = Base64.decode(ivB64, Base64.NO_WRAP)
+        val ctTag = Base64.decode(ctTagB64, Base64.NO_WRAP)
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.DECRYPT_MODE, javax.crypto.spec.SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(128, ivBytes))
+        return Base64.encodeToString(c.doFinal(ctTag), Base64.NO_WRAP)
+    }
 }

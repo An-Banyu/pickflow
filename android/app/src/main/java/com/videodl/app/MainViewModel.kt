@@ -249,11 +249,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var connections by mutableStateOf(8)                       // 直链多连接下载：每个文件的连接数
         private set
+    var maxConcurrent by mutableStateOf(3)                     // 同时下载的视频任务数（1~10）
+        private set
+    var maxCollectionEntries by mutableStateOf(1000)           // 合集 / 收藏夹最多抓取条数（0 = 不限）
+        private set
 
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val ids = AtomicLong(1)
     val cloud = CloudModel(this, app)              // 谷歌云盘备份
-    private val parseSlots = Semaphore(3)
+    val sync = SyncModel(this, app)                // 拾光账号与端到端加密云同步
+    private val parseSlots = Semaphore(6)
     private val slowSlots = Semaphore(2)        // 抖音单独排队：别的网站不用陪着等
 
     // 新手帮助（文字在 app/help_guide.py）；第一次装好打开时弹 4 页引导，只出现一次
@@ -298,13 +303,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         nickname = prefs.getString("nickname", "") ?: ""
         codecPref = prefs.getString("codec_pref", null)?.takeIf { it == "quality" || it == "best" || it in CODECS } ?: "compat"
         showHdr = prefs.getBoolean("show_hdr", true)
-        connections = prefs.getInt("connections", 8).coerceIn(1, 32)
+        connections = prefs.getInt("connections", 8).coerceIn(1, 64)
+        maxConcurrent = prefs.getInt("max_concurrent", 3).coerceIn(1, 10)
+        maxCollectionEntries = prefs.getInt("max_collection_entries", 1000).coerceIn(0, 50000)
         autoCoreUpdate = prefs.getBoolean("auto_core_update", true)
         coreChannel = if (prefs.getString("core_channel", "stable") == "nightly") "nightly" else "stable"
         showTips = prefs.getBoolean("show_tips", true)
         checkAppUpdate = prefs.getBoolean("check_app_update", true)
         newGreeting()
         DownloadRepo.attach(app)
+        DownloadRepo.setMaxConcurrent(maxConcurrent)
         DownloadRepo.wantSubs = wantSubs
         DownloadRepo.wantCover = wantCover
         DownloadRepo.wantDanmaku = wantDanmaku
@@ -334,7 +342,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { PyBridge.setCodecPref(codecPref) }
             runCatching { PyBridge.setShowHdr(showHdr) }
             runCatching { PyBridge.setConnections(connections) }
+            runCatching { PyBridge.setCollectionLimit(maxCollectionEntries) }
             cloud.start()
+            sync.start()
             withContext(Dispatchers.Main) { ready = true }
             if (freshInstall && !prefs.getBoolean("tour_done", false)) withContext(Dispatchers.Main) { openTour() }
             else if (!prefs.contains("tour_done")) prefs.edit().putBoolean("tour_done", true).apply()   // 从旧版升级：不弹引导
@@ -752,9 +762,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun chooseConnections(n: Int) {
-        connections = n.coerceIn(1, 32)
+        connections = n.coerceIn(1, 64)
         prefs.edit().putInt("connections", connections).apply()
         viewModelScope.launch(Dispatchers.IO) { awaitReady(); runCatching { PyBridge.setConnections(connections) } }
+    }
+
+    fun chooseMaxConcurrent(n: Int) {
+        maxConcurrent = n.coerceIn(1, 10)
+        DownloadRepo.setMaxConcurrent(maxConcurrent)
+        prefs.edit().putInt("max_concurrent", maxConcurrent).apply()
+    }
+
+    fun chooseMaxCollectionEntries(n: Int) {
+        maxCollectionEntries = n.coerceIn(0, 50000)
+        prefs.edit().putInt("max_collection_entries", maxCollectionEntries).apply()
+        viewModelScope.launch(Dispatchers.IO) { awaitReady(); runCatching { PyBridge.setCollectionLimit(maxCollectionEntries) } }
+        toast(if (maxCollectionEntries == 0) "合集 / 收藏夹抓取上限已解除（不限制条数）" else "合集 / 收藏夹单次最多抓取 $maxCollectionEntries 条")
     }
 
     fun chooseCodecPref(pref: String) {

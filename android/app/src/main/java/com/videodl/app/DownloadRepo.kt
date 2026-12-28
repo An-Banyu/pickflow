@@ -87,13 +87,75 @@ object DownloadRepo {
     @Volatile var danmakuArea = 75           // 弹幕显示范围：画面高度的百分之几
     @Volatile var danmakuHevc = false        // 手机的 H.264 编码器跑不了时，允许弹幕版改用 H.265
     @Volatile var danmakuPreferFps = false   // 分辨率和 120 帧不能兼得时：保持 120 帧（降低分辨率）；否则保持分辨率（降为 60 帧）
+    @Volatile var maxConcurrent = 3          // 同时下载的视频数（可在设置里调整 1~10）
+        private set
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val slots = Semaphore(2)
+    private val slotLock = kotlinx.coroutines.sync.Mutex()
+    private var activeSlots = 0
+    private val slotWaiters = ArrayDeque<kotlinx.coroutines.CompletableDeferred<Unit>>()
     // 弹幕版一次只生成一个：硬件编码器同时开两路 4K 高帧率很容易超出手机的能力（第二路直接失败，退回原帧率）
     private val burnLock = kotlinx.coroutines.sync.Mutex()
     private val ids = AtomicLong(1)
     private lateinit var app: Context
+
+    fun setMaxConcurrent(n: Int) {
+        maxConcurrent = n.coerceIn(1, 10)
+        scope.launch { wakeWaiters() }
+    }
+
+    private suspend fun wakeWaiters() {
+        val toWake = mutableListOf<kotlinx.coroutines.CompletableDeferred<Unit>>()
+        slotLock.lock()
+        try {
+            while (activeSlots < maxConcurrent && slotWaiters.isNotEmpty()) {
+                val w = slotWaiters.removeFirst()
+                if (!w.isCompleted) {
+                    activeSlots++
+                    toWake.add(w)
+                }
+            }
+        } finally {
+            slotLock.unlock()
+        }
+        toWake.forEach { it.complete(Unit) }
+    }
+
+    private suspend fun <T> withSlot(block: suspend () -> T): T {
+        val waiter: kotlinx.coroutines.CompletableDeferred<Unit>?
+        slotLock.lock()
+        try {
+            if (activeSlots < maxConcurrent) {
+                activeSlots++
+                waiter = null
+            } else {
+                waiter = kotlinx.coroutines.CompletableDeferred()
+                slotWaiters.addLast(waiter)
+            }
+        } finally {
+            slotLock.unlock()
+        }
+        if (waiter != null) {
+            try {
+                waiter.await()
+            } catch (t: Throwable) {
+                slotLock.lock()
+                try { slotWaiters.remove(waiter) } finally { slotLock.unlock() }
+                throw t
+            }
+        }
+        try {
+            return block()
+        } finally {
+            slotLock.lock()
+            try {
+                activeSlots = (activeSlots - 1).coerceAtLeast(0)
+            } finally {
+                slotLock.unlock()
+            }
+            wakeWaiters()
+        }
+    }
 
     private var cleaned = false
 
@@ -176,8 +238,8 @@ object DownloadRepo {
     private fun start(task: DownloadTask) {
         DownloadService.start(app)
         scope.launch {
-            slots.withPermit {
-                if (task.status != "queued") return@withPermit          // 排队时被取消 / 暂停了
+            withSlot {
+                if (task.status != "queued") return@withSlot          // 排队时被取消 / 暂停了
                 // 在移动数据下（流量保护拦着）：先暂停着，等连上 Wi-Fi 或者用户同意用流量
                 if (NetGuard.blocked && !task.exemptNet) {
                     withContext(Dispatchers.Main) {
@@ -185,7 +247,7 @@ object DownloadRepo {
                         task.heldByNet = true
                         NetGuard.held()
                     }
-                    return@withPermit
+                    return@withSlot
                 }
                 task.pausing = false
                 setStatus(task, "running")
@@ -212,14 +274,14 @@ object DownloadRepo {
                             cancelled -> setStatus(task, "cancelled", r.getString("error"))
                             else -> { keep = true; setStatus(task, "failed", r.getString("error")); Notifier.failed(app, task) }
                         }
-                        return@withPermit
+                        return@withSlot
                     }
                     val files = r.getJSONArray("files").let { a -> List(a.length()) { File(a.getString(it)) } }
                     val stop = { task.isCancelled }
                     if (stop()) throw CancellationException("已取消")
                     if (r.optBoolean("gallery")) {
                         saveGallery(task, r, files, stop)
-                        return@withPermit
+                        return@withSlot
                     }
                     var ext = r.optString("ext", "mp4")
                     var mergeNote = ""
@@ -285,7 +347,7 @@ object DownloadRepo {
                             withContext(Dispatchers.Main) { task.burned = true }
                         } catch (e: CancellationException) {
                             if (task.pausing) setStatus(task, "paused") else setStatus(task, "cancelled", "已取消")
-                            return@withPermit
+                            return@withSlot
                         } catch (e: Exception) {
                             withContext(Dispatchers.Main) {
                                 task.note = listOf(task.note, "弹幕版生成失败，已保存原视频（${e.message ?: e.javaClass.simpleName}）")

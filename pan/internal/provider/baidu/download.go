@@ -42,14 +42,22 @@ type taskSource struct {
 // Resolver 实现 queue.Resolver、queue.Finisher、queue.Sweeper：用自己的账号获取分享文件的下载地址。
 // 先试直接下（不转存）；百度不给地址时（非会员的大文件）临时转存到自己网盘再下，下完删掉。
 type Resolver struct {
-	client     *http.Client
-	noRedirect *http.Client
-	accounts   *account.Store
-	space      engine.Space
+	client         *http.Client
+	noRedirect     *http.Client
+	accounts       *account.Store
+	space          engine.Space
+	allowMultiConn func() bool
 
 	mu       sync.Mutex
 	dirReady string           // 哪个账号的临时文件夹已经建好了
 	refused  map[string]int64 // 账号 → 百度不给直接下的最小的文件大小：比它大的不用再试，直接转存
+}
+
+// SetAllowMultiConn 设置是否允许非会员解除单连接限制。
+func (r *Resolver) SetAllowMultiConn(fn func() bool) {
+	r.mu.Lock()
+	r.allowMultiConn = fn
+	r.mu.Unlock()
 }
 
 // NewResolver 创建百度下载地址解析器。
@@ -311,8 +319,11 @@ func (r *Resolver) source(ctx context.Context, v *visit, ts taskSource, dlink st
 	h.Set("User-Agent", usedUA)
 	// 百度网页版下载地址单次请求最多 4MB（实测 8MB 就返回 403），而且换 UA 也会 403
 	src := &engine.Source{URL: link, Header: h, Size: size, FileName: ts.Name, MaxChunk: maxChunk}
-	if !v.acc.IsVIP {
-		src.MaxConns = 1 // 非会员本来就被百度限速，多连接还容易触发风控
+	r.mu.Lock()
+	allowMulti := r.allowMultiConn
+	r.mu.Unlock()
+	if !v.acc.IsVIP && (allowMulti == nil || !allowMulti()) {
+		src.MaxConns = 1 // 非会员默认单连接防风控；用户可在设置里开启多连接解除限制
 	}
 	setVerify(ctx, r.client, src)
 	return src, nil

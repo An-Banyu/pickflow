@@ -1573,8 +1573,10 @@ class Parser:
 
     @staticmethod
     def _flat(url, settings):
-        opts = {**base_options(settings, _Logger()), 'extract_flat': True, 'noplaylist': False,
-                'playlistend': collection.MAX_ENTRIES}
+        opts = {**base_options(settings, _Logger()), 'extract_flat': True, 'noplaylist': False}
+        limit = getattr(settings, 'max_collection_entries', collection.MAX_ENTRIES)
+        if limit and int(limit) > 0:
+            opts['playlistend'] = int(limit)
         with new_ydl(opts) as ydl:
             return ydl.extract_info(url, download=False)
 

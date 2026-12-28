@@ -29,6 +29,7 @@ import (
 	"strings"
 	"sync"
 
+	"pandl/internal/account"
 	"pandl/internal/config"
 	"pandl/internal/core"
 	"pandl/internal/engine"
@@ -166,6 +167,8 @@ type params struct {
 	Provider   string           `json:"provider"`
 	QRID       string           `json:"qrId"`
 	Token      string           `json:"token"`
+	Accounts   []account.Account `json:"accounts"`
+	Overwrite  bool             `json:"overwrite"`
 	ID         string           `json:"id"`
 	IDs        []string         `json:"ids"`
 	DeleteFile bool             `json:"deleteFile"`
@@ -200,6 +203,7 @@ type server struct {
 // 很快就能返回的方法按收到的顺序直接执行（例如先暂停再继续，顺序不能乱）；其余的放到后台，不阻塞后面的请求。
 var inline = map[string]bool{
 	"ping": true, "cancel": true, "detect": true, "closeShare": true, "accounts": true, "logout": true,
+	"exportAccounts": true, "importAccounts": true, "tgExportApi": true,
 	"listTasks": true, "pause": true, "resume": true, "pauseMany": true, "resumeMany": true,
 	"pauseAll": true, "resumeAll": true, "clearCompleted": true, "retryFailed": true,
 	"getSettings": true, "saveSettings": true, "pendingCaptchas": true, "submitCaptcha": true, "cancelCaptcha": true, "refreshCaptcha": true,
@@ -311,6 +315,14 @@ func (s *server) dispatch(ctx context.Context, method string, p params) (any, er
 		return c.RefreshAccount(ctx, p.Provider, p.Force)
 	case "logout":
 		return nil, c.Logout(p.Provider)
+	case "exportAccounts":
+		return c.ExportAccounts(), nil
+	case "importAccounts":
+		n, err := c.ImportAccounts(p.Accounts, p.Overwrite)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"imported": n, "accounts": c.Accounts()}, nil
 
 	// 下载队列
 	case "listTasks":
@@ -374,6 +386,15 @@ func (s *server) telegram(ctx context.Context, method string, p params) (any, er
 			return nil, err
 		}
 		return t.Status(), nil
+	case "tgExportApi":
+		id, hash := t.ExportAPIConfig()
+		return map[string]any{"apiId": id, "apiHash": hash}, nil
+	case "tgImportApi":
+		changed, err := t.ImportAPIConfig(ctx, p.APIID, p.APIHash, p.Overwrite)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"changed": changed, "status": t.Status()}, nil
 	case "tgDetect":
 		links := telegram.FindLinks(p.Text)
 		if links == nil {
